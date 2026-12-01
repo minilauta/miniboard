@@ -14,6 +14,7 @@ return [
 	'nav.manage'                => 'Manage',
 	'nav.previous'              => 'Previous',
 	'nav.next'                  => 'Next',
+	'nav.search'                => 'Search',
 
 	// Post form
 	'form.name'                 => 'Name',
@@ -68,6 +69,20 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Search threads',
+
+	// Search plugin
+	'search.title'              => 'Search',
+	'search.placeholder'        => 'Search posts',
+	'search.submit'             => 'Search',
+	'search.all_boards'         => 'All boards',
+	'search.results'            => 'Results: :count',
+	'search.results_capped'     => 'Results: over :count, showing the newest :count',
+	'search.no_results'         => 'No results',
+	'search.too_short'          => 'Search terms must be at least :min characters long',
+	'search.throttled'          => 'Please wait :seconds seconds before searching again',
+	'search.timeout'            => 'The search took too long, try more specific terms',
+	'search.thread'             => 'Thread',
+	'search.truncated'          => 'Post truncated. Click here to view the full post.',
 
 	// Home page
 	'home.boards'               => 'Boards',

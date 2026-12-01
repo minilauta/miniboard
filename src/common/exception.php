@@ -5,6 +5,7 @@ define('SC_BAD_REQUEST', 400);
 define('SC_UNAUTHORIZED', 401);
 define('SC_FORBIDDEN', 403);
 define('SC_NOT_FOUND', 404);
+define('SC_TOO_MANY_REQUESTS', 429);
 define('SC_INTERNAL_ERROR', 500);
 define('SC_SERVICE_UNAVAILABLE', 503);
 

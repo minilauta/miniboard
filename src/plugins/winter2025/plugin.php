@@ -14,6 +14,8 @@ class Winter2025Plugin implements core\Plugin
 {
     public function init(core\App &$app): void {}
 
+	public function register_routes(core\Router &$router): void {}
+
 	public function register_hooks(core\App &$app): void
     {
         $mb_version = MB_VERSION;

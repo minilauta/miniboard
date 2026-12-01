@@ -73,7 +73,7 @@ class ConfigSchemaTest extends TestCase
 		$this->assertNull(ConfigSchema::validate_board_id('text'));
 		$this->assertNull(ConfigSchema::validate_board_id('abcd1234'));
 
-		foreach (['global', 'manage', 'logs', 'bans', 'css', 'static', '', 'B', 'abcdefghi', '../x', 'a b'] as $board_id) {
+		foreach (['global', 'manage', 'logs', 'bans', 'search', 'css', 'static', '', 'B', 'abcdefghi', '../x', 'a b'] as $board_id) {
 			$this->assertNotNull(ConfigSchema::validate_board_id($board_id), "board ID '{$board_id}' must be invalid");
 			$this->assertNotNull(ConfigSchema::validate_write($board_id, 'name', 'x'), "board ID '{$board_id}' must be invalid");
 		}

@@ -27,6 +27,8 @@ class FriendsPlugin implements core\Plugin
 		$this->renderer->set_var('app', $app);
 	}
 
+	public function register_routes(core\Router &$router): void {}
+
 	public function register_hooks(core\App &$app): void
     {
         $app->add_hook('home.root.body', function () {

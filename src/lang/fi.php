@@ -14,6 +14,7 @@ return [
 	'nav.manage'                => 'Hallinta',
 	'nav.previous'              => 'Edellinen',
 	'nav.next'                  => 'Seuraava',
+	'nav.search'                => 'Haku',
 
 	// Post form
 	'form.name'                 => 'Nimi',
@@ -68,6 +69,20 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Hae lankoja',
+
+	// Search plugin
+	'search.title'              => 'Haku',
+	'search.placeholder'        => 'Hae viestejä',
+	'search.submit'             => 'Hae',
+	'search.all_boards'         => 'Kaikki laudat',
+	'search.results'            => 'Tuloksia: :count',
+	'search.results_capped'     => 'Tuloksia: yli :count, näytetään :count uusinta',
+	'search.no_results'         => 'Ei tuloksia',
+	'search.too_short'          => 'Hakusanojen on oltava vähintään :min merkkiä pitkiä',
+	'search.throttled'          => 'Odota :seconds sekuntia ennen uutta hakua',
+	'search.timeout'            => 'Haku kesti liian kauan, kokeile tarkempia hakusanoja',
+	'search.thread'             => 'Lanka',
+	'search.truncated'          => 'Viesti lyhennetty. Klikkaa tästä nähdäksesi koko viestin.',
 
 	// Home page
 	'home.boards'               => 'Laudat',

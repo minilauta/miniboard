@@ -14,6 +14,7 @@ return [
 	'nav.manage'                => 'Kezelés',
 	'nav.previous'              => 'Előző',
 	'nav.next'                  => 'Következő',
+	'nav.search'                => 'Keresés',
 
 	// Post form
 	'form.name'                 => 'Név',
@@ -68,6 +69,20 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Témák keresése',
+
+	// Search plugin
+	'search.title'              => 'Keresés',
+	'search.placeholder'        => 'Hozzászólások keresése',
+	'search.submit'             => 'Keresés',
+	'search.all_boards'         => 'Összes fórum',
+	'search.results'            => 'Találatok: :count',
+	'search.results_capped'     => 'Találatok: több mint :count, a legújabb :count látható',
+	'search.no_results'         => 'Nincs találat',
+	'search.too_short'          => 'A keresőszavaknak legalább :min karakter hosszúnak kell lenniük',
+	'search.throttled'          => 'Várj :seconds másodpercet az újabb keresés előtt',
+	'search.timeout'            => 'A keresés túl sokáig tartott, próbálj pontosabb kifejezéseket',
+	'search.thread'             => 'Téma',
+	'search.truncated'          => 'Hozzászólás rövidítve. Kattints ide a teljes hozzászólás megtekintéséhez.',
 
 	// Home page
 	'home.boards'               => 'Fórumok',

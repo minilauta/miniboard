@@ -1,0 +1,46 @@
+/* search plugin */
+form.search-form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+form.search-form input[type="search"] {
+  width: 24em;
+  max-width: 100%;
+}
+
+form.search-form select {
+  max-width: 100%;
+}
+
+p.search-notice {
+  font-weight: bold;
+}
+
+div.search-results {
+  overflow-wrap: anywhere;
+}
+
+/* NOTE: flow-root contains the floated thumbnail of a result */
+div.search-result {
+  display: flow-root;
+  margin-bottom: 12px;
+}
+
+div.search-result-context {
+  font-size: small;
+  margin-bottom: 2px;
+}
+
+div.search-result-truncated {
+  font-size: small;
+  clear: both;
+}
+
+div.search-results mark {
+  background: #FFE066;
+  color: #000000;
+}

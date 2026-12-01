@@ -29,7 +29,7 @@ class RouterTest extends TestCase
 	{
 		$this->router->add_route(HTTP_GET, '/test', function () {});
 
-		$this->assertCount(1, $this->router->routes[HTTP_GET]);
+		$this->assertCount(1, $this->router->static_routes[HTTP_GET]);
 	}
 
 	public function test_add_route_invalid_method_throws(): void
@@ -46,11 +46,11 @@ class RouterTest extends TestCase
 			$this->router->add_route($method, '/test', function () {});
 		}
 
-		$this->assertCount(1, $this->router->routes[HTTP_GET]);
-		$this->assertCount(1, $this->router->routes[HTTP_POST]);
-		$this->assertCount(1, $this->router->routes[HTTP_PUT]);
-		$this->assertCount(1, $this->router->routes[HTTP_PATCH]);
-		$this->assertCount(1, $this->router->routes[HTTP_DELETE]);
+		$this->assertCount(1, $this->router->static_routes[HTTP_GET]);
+		$this->assertCount(1, $this->router->static_routes[HTTP_POST]);
+		$this->assertCount(1, $this->router->static_routes[HTTP_PUT]);
+		$this->assertCount(1, $this->router->static_routes[HTTP_PATCH]);
+		$this->assertCount(1, $this->router->static_routes[HTTP_DELETE]);
 	}
 
 	public function test_match_route_exact(): void
@@ -178,5 +178,92 @@ class RouterTest extends TestCase
 
 		$this->router->match_route(HTTP_GET, '/bar');
 		$this->assertSame('bar', $matched);
+	}
+
+	public function test_add_route_stores_param_route(): void
+	{
+		$this->router->add_route(HTTP_GET, '/:board_id', function () {});
+
+		$this->assertCount(1, $this->router->param_routes[HTTP_GET]);
+		$this->assertArrayNotHasKey(HTTP_GET, $this->router->static_routes);
+	}
+
+	public function test_static_route_wins_over_param_route_added_before_it(): void
+	{
+		$matched = '';
+		$this->router->add_route(HTTP_GET, '/:board_id', function () use (&$matched) {
+			$matched = 'board';
+		});
+		$this->router->add_route(HTTP_GET, '/search', function () use (&$matched) {
+			$matched = 'search';
+		});
+
+		$this->router->match_route(HTTP_GET, '/search/');
+		$this->assertSame('search', $matched);
+
+		$this->router->match_route(HTTP_GET, '/b/');
+		$this->assertSame('board', $matched);
+	}
+
+	public function test_static_route_is_matched_exactly(): void
+	{
+		$this->router->add_route(HTTP_GET, '/foo.bar', function () {});
+
+		$this->expectException(Exception::class);
+		$this->expectExceptionCode(404);
+
+		$this->router->match_route(HTTP_GET, '/fooxbar');
+	}
+
+	public function test_static_route_uri_is_normalized(): void
+	{
+		$called = false;
+		$this->router->add_route(HTTP_GET, '/Search/', function () use (&$called) {
+			$called = true;
+		});
+
+		$this->router->match_route(HTTP_GET, '/search');
+		$this->assertTrue($called);
+	}
+
+	public function test_param_routes_first_added_wins(): void
+	{
+		$matched = '';
+		$this->router->add_route(HTTP_GET, '/:board_id/catalog', function () use (&$matched) {
+			$matched = 'catalog';
+		});
+		$this->router->add_route(HTTP_GET, '/:board_id/:thread_id', function () use (&$matched) {
+			$matched = 'thread';
+		});
+
+		$this->router->match_route(HTTP_GET, '/b/catalog');
+		$this->assertSame('catalog', $matched);
+
+		$this->router->match_route(HTTP_GET, '/b/123');
+		$this->assertSame('thread', $matched);
+	}
+
+	public function test_middleware_runs_for_static_route_with_empty_params(): void
+	{
+		$captured = null;
+		$this->router->add_middleware(function ($params) use (&$captured) {
+			$captured = $params;
+		});
+		$this->router->add_route(HTTP_GET, '/search', function () {});
+
+		$this->router->match_route(HTTP_GET, '/search');
+		$this->assertSame([], $captured);
+	}
+
+	public function test_middleware_returning_false_stops_static_route(): void
+	{
+		$called = false;
+		$this->router->add_middleware(fn() => false);
+		$this->router->add_route(HTTP_GET, '/search', function () use (&$called) {
+			$called = true;
+		});
+
+		$this->router->match_route(HTTP_GET, '/search');
+		$this->assertFalse($called);
 	}
 }

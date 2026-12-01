@@ -1,0 +1,25 @@
+<?php
+  $is_op = $post['parent_id'] === null;
+  $thread_id = $is_op ? $post['post_id'] : $post['parent_id'];
+  $thread_url = "/{$post['board_id']}/{$thread_id}/";
+  $post_url = "{$thread_url}#{$post['board_id']}-{$post['post_id']}";
+  $thread_subject = $is_op ? null : $post['thread_subject'];
+  $board_name = $boards[$post['board_id']]['name'] ?? '';
+?>
+<div class="search-result" id="search-result-<?=$post['board_id']?>-<?=$post['post_id']?>">
+  <div class="search-result-context">
+    <a href="/<?=$post['board_id']?>/" title="<?=$board_name?>">/<?=$post['board_id']?>/</a>
+    ›
+    <a href="<?=$thread_url?>"><?=__('search.thread')?> No.<?=$thread_id?></a>
+    <?php if (!empty($thread_subject)): ?>
+      <span class="post-subject"><?=$thread_subject?></span>
+    <?php endif; ?>
+    <?php if (!$is_op): ?>
+      › <a href="<?=$post_url?>">No.<?=$post['post_id']?></a>
+    <?php endif; ?>
+  </div>
+  <?=$this->render("{$board_templates}/components/post_preview_" . ($is_op ? 'op' : 'reply') . '.phtml', ['post' => $post])?>
+  <?php if ($post['truncated']): ?>
+    <div class="search-result-truncated"><a href="<?=$post_url?>"><?=__('search.truncated')?></a></div>
+  <?php endif; ?>
+</div>

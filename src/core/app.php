@@ -56,7 +56,15 @@ class App
 		foreach ($plugins as $plugin_name)
 		{
 			$plugin = require __ROOT__ . "/plugins/{$plugin_name}/plugin.php";
+
+			$missing = $this->get_missing_dependencies($plugin);
+			if (count($missing) > 0) {
+				error_log("app: plugin '{$plugin->get_name()}' is not loaded, it depends on " . implode(', ', $missing) . ' which are not loaded');
+				continue;
+			}
+
 			$plugin->init($this);
+			$plugin->register_routes($this->router);
 			$plugin->register_hooks($this);
 			$this->plugins[] = $plugin;
 		}
@@ -75,12 +83,12 @@ class App
 		$this->hooks[$name][] = $hook;
 	}
 
-	public function run_hooks(string $name): void
+	public function run_hooks(string $name, mixed ...$args): void
 	{
 		if (!isset($this->hooks[$name])) return;
 
 		foreach ($this->hooks[$name] as $hook)
-			call_user_func($hook);
+			call_user_func($hook, ...$args);
 	}
 
 	public function get_router(): Router
@@ -101,5 +109,12 @@ class App
 	public function get_plugins(): array
 	{
 		return $this->plugins;
+	}
+
+	private function get_missing_dependencies(Plugin $plugin): array
+	{
+		$loaded = array_map(fn(Module|Plugin $x) => $x->get_name(), [...$this->modules, ...$this->plugins]);
+
+		return array_values(array_diff($plugin->get_dependencies(), $loaded));
 	}
 }

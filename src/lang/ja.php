@@ -14,6 +14,7 @@ return [
 	'nav.manage'                => '管理用',
 	'nav.previous'              => '前のページ',
 	'nav.next'                  => '次のページ',
+	'nav.search'                => '検索',
 
 	// Post form
 	'form.name'                 => 'おなまえ',
@@ -68,6 +69,20 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'スレッドを検索',
+
+	// Search plugin
+	'search.title'              => '検索',
+	'search.placeholder'        => '投稿を検索',
+	'search.submit'             => '検索',
+	'search.all_boards'         => 'すべての板',
+	'search.results'            => '検索結果: :count件',
+	'search.results_capped'     => '検索結果: :count件以上（新しい順に:count件を表示）',
+	'search.no_results'         => '該当する投稿はありません',
+	'search.too_short'          => '検索語は:min文字以上で入力してください',
+	'search.throttled'          => '次の検索まで:seconds秒お待ちください',
+	'search.timeout'            => '検索に時間がかかりすぎました。より具体的な語句で検索してください',
+	'search.thread'             => 'スレッド',
+	'search.truncated'          => '省略されました。ここをクリックすると全文を表示します。',
 
 	// Home page
 	'home.boards'               => '板一覧',

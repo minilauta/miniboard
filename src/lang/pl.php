@@ -14,6 +14,7 @@ return [
 	'nav.manage'                => 'Zarządzanie',
 	'nav.previous'              => 'Poprzedni',
 	'nav.next'                  => 'Następny',
+	'nav.search'                => 'Szukaj',
 
 	// Post form
 	'form.name'                 => 'Nazwa',
@@ -68,6 +69,20 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Szukaj wątków',
+
+	// Search plugin
+	'search.title'              => 'Wyszukiwanie',
+	'search.placeholder'        => 'Szukaj postów',
+	'search.submit'             => 'Szukaj',
+	'search.all_boards'         => 'Wszystkie tablice',
+	'search.results'            => 'Wyniki: :count',
+	'search.results_capped'     => 'Wyniki: ponad :count, wyświetlono :count najnowszych',
+	'search.no_results'         => 'Brak wyników',
+	'search.too_short'          => 'Wyszukiwane słowa muszą mieć co najmniej :min znaków',
+	'search.throttled'          => 'Poczekaj :seconds s przed kolejnym wyszukiwaniem',
+	'search.timeout'            => 'Wyszukiwanie trwało zbyt długo, spróbuj bardziej szczegółowych słów',
+	'search.thread'             => 'Wątek',
+	'search.truncated'          => 'Post skrócony. Kliknij tutaj, aby zobaczyć cały post.',
 
 	// Home page
 	'home.boards'               => 'Tablice',

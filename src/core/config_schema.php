@@ -188,9 +188,9 @@ final class ConfigSchema
 	/** valid board IDs, same width as posts.board_id */
 	public const BOARD_ID_PATTERN = '/^[a-z0-9]{1,8}$/';
 
-	/** board IDs that cannot be used: 'global' and the paths of the other modules and the public directories */
+	/** board IDs that cannot be used: 'global' and the paths of the other modules, the plugins and the public directories */
 	public const RESERVED_BOARD_IDS = [
-		self::GLOBAL, 'home', 'manage', 'logs', 'bans', 'board',
+		self::GLOBAL, 'home', 'manage', 'logs', 'bans', 'board', 'search',
 		'css', 'dist', 'icons', 'js', 'plugins', 'src', 'static', 'vendor',
 	];
 
@@ -334,6 +334,12 @@ final class ConfigSchema
 				description: 'Enabled plugins (directories in src/plugins/)'),
 			new ConfigKey('plugin_friends_content', $g, $t_string, "\n  <ul>\n    <li><a target=\"_blank\" href=\"https://minilauta.org\">Minilauta</a></li>\n    <li><a target=\"_blank\" href=\"https://lainchan.org\">Lainchan</a></li>\n  </ul>\n", legacy: 'MB_PLUGIN_FRIENDS_CONTENT',
 				description: 'Friends plugin content (raw HTML)'),
+			new ConfigKey('plugin_search_results_per_page', $g, $t_int, 20, validator: $min(1),
+				description: 'Search plugin results per page'),
+			new ConfigKey('plugin_search_max_results', $g, $t_int, 500, validator: $min(1),
+				description: 'Search plugin maximum results of a search, the newest posts are shown'),
+			new ConfigKey('plugin_search_delay', $g, $t_int, 3, validator: $min(0),
+				description: 'Search plugin seconds between uncached searches of an IP address, 0 = no delay'),
 
 			// sessions, users and posting
 			new ConfigKey('session_age_min', $g, $t_int, 60, legacy: 'MB_SESSION_AGE_MIN', validator: $min(0),
