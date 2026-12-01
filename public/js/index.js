@@ -31,6 +31,8 @@ window.RufflePlayer.config = {
   'scale': 'showAll',
   'quality': 'high',
   'preloader': true,
+  // NOTE: uploaded SWFs run in the site's origin, network APIs would make requests with the viewer's session
+  'allowNetworking': 'none',
 };
 
 // app constants
@@ -378,6 +380,8 @@ function listener_post_thumb_link_click(event) {
           url: finfo.file_href,
           autoplay: 'on',
           allowScriptAccess: false,
+          // NOTE: uploaded SWFs run in the site's origin, network APIs would make requests with the viewer's session
+          allowNetworking: 'none',
         }).then(() => {
           player.volume = state.swf_volume;
         });
