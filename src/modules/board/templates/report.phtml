@@ -2,8 +2,8 @@
 <html>
   <head>
     <?=$this->render(__ROOT__ . '/common/templates/meta.phtml')?>
-    <?=$this->render(__ROOT__ . '/common/templates/styles.phtml')?>
-    <?=$this->render(__ROOT__ . '/common/templates/scripts.phtml', ['hcaptcha' => funcs_board_captcha_required($board, 'report')])?>
+    <?=$this->render(__ROOT__ . '/common/templates/styles.phtml', ['board' => $board])?>
+    <?=$this->render(__ROOT__ . '/common/templates/scripts.phtml', ['board' => $board, 'hcaptcha' => funcs_board_captcha_required($board, 'report')])?>
     <title>/<?=$board['id']?>/ - Report</title>
   </head>
   <body>

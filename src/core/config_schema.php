@@ -126,6 +126,8 @@ final class ConfigKey
 	 *                        of each MB_BOARDS entry, null if the key is new
 	 * @param ?\Closure $validator fn(mixed $value): ?string, returns an error message, called for non-null values only
 	 * @param string $description short help text, shown in the manage UI
+	 * @param bool $multiline true if the value is edited in a monospace textarea in the manage UI (e.g. code), even
+	 *                        when it is empty
 	 */
 	public function __construct(
 		public readonly string $key,
@@ -137,6 +139,7 @@ final class ConfigKey
 		public readonly ?string $legacy = null,
 		public readonly ?\Closure $validator = null,
 		public readonly string $description = '',
+		public readonly bool $multiline = false,
 	) {}
 
 	/**
@@ -193,6 +196,9 @@ final class ConfigSchema
 		self::GLOBAL, 'home', 'manage', 'logs', 'bans', 'board', 'search',
 		'css', 'dist', 'icons', 'js', 'plugins', 'src', 'static', 'vendor',
 	];
+
+	/** maximum size of custom_css and custom_js, the size of the `config.value` TEXT column */
+	public const CUSTOM_CODE_MAX_BYTES = 65535;
 
 	/** valid style, plugin and file names */
 	private const NAME_PATTERN = '/^[a-z0-9_]{1,64}$/';
@@ -295,6 +301,7 @@ final class ConfigSchema
 
 		$min = fn(int $min) => fn(int $v) => $v >= $min ? null : "must be at least {$min}";
 		$not_empty = fn(string $v) => strlen($v) > 0 ? null : 'cannot be empty';
+		$max_bytes = fn(int $max) => fn(string $v) => strlen($v) <= $max ? null : "must be at most {$max} bytes";
 
 		return [
 			// site
@@ -448,6 +455,10 @@ final class ConfigSchema
 				description: 'Hide the board from the board lists'),
 			new ConfigKey('flags', $i, $t_bool, false, legacy: 'MB_BOARDS',
 				description: 'Show poster country flags'),
+			new ConfigKey('custom_css', $i, $t_string, '', validator: $max_bytes(self::CUSTOM_CODE_MAX_BYTES), multiline: true,
+				description: 'Custom CSS, added to every page after the styles (not to /manage/), a board value replaces the site-wide value on the pages of the board'),
+			new ConfigKey('custom_js', $i, $t_string, '', validator: $max_bytes(self::CUSTOM_CODE_MAX_BYTES), multiline: true,
+				description: 'Custom JavaScript, added to every page after the scripts in <head> (not to /manage/), a board value replaces the site-wide value on the pages of the board'),
 		];
 	}
 

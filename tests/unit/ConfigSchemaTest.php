@@ -102,6 +102,24 @@ class ConfigSchemaTest extends TestCase
 		$this->assertNull(ConfigSchema::validate_write('global', 'banner_images', []));
 	}
 
+	public function test_custom_code_keys(): void
+	{
+		foreach (['custom_css', 'custom_js'] as $key) {
+			$definition = ConfigSchema::get($key);
+			$this->assertSame(ConfigScope::Inheritable, $definition->scope, $key);
+			$this->assertTrue($definition->multiline, $key);
+			$this->assertSame('', $definition->default, $key);
+
+			$this->assertNull(ConfigSchema::validate_write('global', $key, 'body { color: red; }'));
+			$this->assertNull(ConfigSchema::validate_write('b', $key, ''));
+			$this->assertNull(ConfigSchema::validate_write('b', $key, str_repeat('a', ConfigSchema::CUSTOM_CODE_MAX_BYTES)));
+			$this->assertNotNull(ConfigSchema::validate_write('b', $key, str_repeat('a', ConfigSchema::CUSTOM_CODE_MAX_BYTES + 1)));
+			$this->assertNotNull(ConfigSchema::validate_write('b', $key, null));
+		}
+
+		$this->assertFalse(ConfigSchema::get('site_rules')->multiline);
+	}
+
 	public function test_board_json_values_are_validated(): void
 	{
 		$this->assertNotNull(ConfigSchema::validate_write('b', 'fields_post', ['name' => ['type' => 'string']]));

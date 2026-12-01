@@ -2,8 +2,8 @@
 <html>
   <head>
     <?=$this->render(__ROOT__ . '/common/templates/meta.phtml')?>
-    <?=$this->render(__ROOT__ . '/common/templates/styles.phtml')?>
-    <?=$this->render(__ROOT__ . '/common/templates/scripts.phtml')?>
+    <?=$this->render(__ROOT__ . '/common/templates/styles.phtml', ['board' => $board])?>
+    <?=$this->render(__ROOT__ . '/common/templates/scripts.phtml', ['board' => $board])?>
     <title>/<?=$board['id']?>/ - <?=__('nav.hidden')?></title>
   </head>
   <body>

@@ -17,3 +17,10 @@
 <link rel="stylesheet" type="text/css" href="/dist/tegaki/tegaki.css?mb_version=<?=MB_VERSION?>">
 
 <?= $app?->run_hooks('common.styles'); ?>
+
+<?php
+  $mb_custom_css = ($custom_code ?? true) ? (isset($board) ? $board['custom_css'] : cfg('custom_css')) : '';
+  if (trim($mb_custom_css) !== '') {
+    echo "<style id=\"custom-css\">\n" . preg_replace('#</(?=style)#i', '<\\/', $mb_custom_css) . "\n</style>";
+  }
+?>

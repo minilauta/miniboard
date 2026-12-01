@@ -8,3 +8,10 @@
 ?>
 
 <?= $app?->run_hooks('common.scripts'); ?>
+
+<?php
+  $mb_custom_js = ($custom_code ?? true) ? (isset($board) ? $board['custom_js'] : cfg('custom_js')) : '';
+  if (trim($mb_custom_js) !== '') {
+    echo "<script id=\"custom-js\">\n" . preg_replace('#</(?=script)#i', '<\\/', $mb_custom_js) . "\n</script>";
+  }
+?>

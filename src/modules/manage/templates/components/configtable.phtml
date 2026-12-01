@@ -96,6 +96,8 @@
               <?php elseif ($definition->type === ConfigType::Json): ?>
                 <?php $json = $value === null ? '' : json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION); ?>
                 <textarea name="value" form="<?=$form?>" class="cell-mono" cols="60" rows="<?=min(12, substr_count($json, "\n") + 1)?>"><?=$e($json)?></textarea>
+              <?php elseif ($definition->multiline): ?>
+                <textarea name="value" form="<?=$form?>" class="cell-mono" cols="60" rows="<?=max(6, min(24, substr_count((string) $value, "\n") + 2))?>" spellcheck="false"><?=$e($value)?></textarea>
               <?php elseif (is_string($value) && (str_contains($value, "\n") || strlen($value) > 60)): ?>
                 <textarea name="value" form="<?=$form?>" cols="60" rows="<?=min(12, substr_count($value, "\n") + 2)?>"><?=$e($value)?></textarea>
               <?php else: ?>
