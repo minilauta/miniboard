@@ -67,6 +67,7 @@ define('MB_STYLES', [
   'yotsuba_blue',
   'zenburn',
   'miniboard',
+  'none',
 ]);
 define('MB_DELAY', 15);
 define('MB_DELAY_THREAD', 60);

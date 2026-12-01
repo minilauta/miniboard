@@ -317,7 +317,7 @@ final class ConfigSchema
 				description: 'Rules, shown on the home page (raw HTML)'),
 			new ConfigKey('dateformat', $g, $t_string, 'd/m/y(D)H:i:s', legacy: 'MB_DATEFORMAT', validator: $not_empty,
 				description: 'PHP date() format of timestamps'),
-			new ConfigKey('styles', $g, $t_json, ['futaba', 'futaba_blue', 'yotsuba', 'yotsuba_blue', 'zenburn', 'miniboard'], legacy: 'MB_STYLES',
+			new ConfigKey('styles', $g, $t_json, ['futaba', 'futaba_blue', 'yotsuba', 'yotsuba_blue', 'zenburn', 'miniboard', 'none'], legacy: 'MB_STYLES',
 				validator: fn(array $v) => self::validate_name_list($v, false),
 				description: 'Selectable styles (files in public/css/), the first one is the default'),
 			new ConfigKey('error_images', $g, $t_json, [404 => ['nazrin1.png', 'mini1.jpg', 'mini2.png', 'mini3.png']], legacy: 'MB_ERROR_IMAGES',
