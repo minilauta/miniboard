@@ -1,4 +1,11 @@
-<div class="thread post-catalog break-words<?=!empty($post['pinned']) ? ' thread-pinned' : ''?>" id="thread_<?=$post['board_id']?>-<?=$post['post_id']?>">
+<?php
+  // threads marked for deletion are faded out, the deletion time is in the title
+  $catalog_expires = '';
+  if (isset($post['expires'])) {
+    $catalog_expires = htmlspecialchars($post['expires'] > time() ? __('post.expires', ['time' => date(cfg('dateformat'), $post['expires'])]) : __('post.expired'), ENT_QUOTES, 'UTF-8');
+  }
+?>
+<div class="thread post-catalog break-words<?=!empty($post['pinned']) ? ' thread-pinned' : ''?><?=isset($post['expires']) ? ' thread-expiring' : ''?>" id="thread_<?=$post['board_id']?>-<?=$post['post_id']?>"<?=$catalog_expires !== '' ? " title=\"{$catalog_expires}\"" : ''?>>
   <?php
     $thumb_src = null;
     $thumb_width = null;
@@ -49,11 +56,16 @@
       $pinned = "<img src='/static/pin.png' alt='{$t_pinned}' title='{$t_pinned}' width='16' height='16'>";
     }
 
+    // replies of threads that reached the bump limit are highlighted
+    $post_board = $board['id'] === $post['board_id'] ? $board : (funcs_common_get_boards()[$post['board_id']] ?? null);
+    $bump_limit = $post_board !== null && $post_board['max_replies'] > 0 && $post['replies_n'] >= $post_board['max_replies'];
+    $replies_class = $bump_limit ? " class='post-catalog-bump-limit' title='" . htmlspecialchars(__('post.bump_limit', ['count' => $post_board['max_replies']]), ENT_QUOTES, 'UTF-8') . "'" : '';
+
     // TODO: create specific function for this
     $message_truncated = substr(trim(str_ireplace("\n", '', strip_tags($post['message_rendered']))), 0, 75);
     echo "
       <div class='post-catalog-meta'>
-        {$stickied}{$locked}{$pinned} R: <b>{$post['replies_n']}</b>
+        {$stickied}{$locked}{$pinned} R: <b{$replies_class}>{$post['replies_n']}</b>
         <a href='#' class='dd-menu-btn' data-board_id='{$post['board_id']}' data-id='{$post['post_id']}' data-cmd='post-menu'>▶</a>
       </div>
       <div class='post-catalog-title'>

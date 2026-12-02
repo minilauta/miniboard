@@ -23,6 +23,7 @@
       <span class="post-id">
         <a href="/<?=$post['board_id']?>/<?=$post['parent_id']?>/#<?=$post['board_id']?>-<?=$post['post_id']?>">No.</a><a href="/<?=$post['board_id']?>/<?=$post['parent_id']?>/#q<?=$post['post_id']?>"><?=$post['post_id']?></a>
       </span>
+      <?php if (isset($app)) $app->run_hooks('board.post.info', $post); ?>
       <?php if (!empty($post['pinned'])): ?>
         <img src="/static/pin.png" alt="<?=__('post.pinned')?>" title="<?=__('post.pinned')?>" width="16" height="16">
       <?php endif; ?>

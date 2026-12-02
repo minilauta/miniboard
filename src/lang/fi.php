@@ -38,6 +38,9 @@ return [
 	'form.max_filesize'         => 'Tiedoston enimmäiskoko on :size.',
 	'form.thumb_info'           => 'Kuvat, jotka ovat suurempia kuin :size, pienennetään.',
 	'form.kaomoji-toggle'       => 'Kaomoji',
+	'form.retention'            => 'Tällä laudalla säilytetään :count lankaa, vanhemmat langat merkitään poistettaviksi ja poistetaan :duration kuluttua.',
+	'form.retention_now'        => 'Tällä laudalla säilytetään :count lankaa, vanhemmat langat poistetaan.',
+	'form.bump_limit'           => 'Lankoja ei enää nosteta :count vastauksen jälkeen.',
 
 	// Thread / Posts
 	'post.posting_mode'         => 'Postaustila:',
@@ -48,11 +51,15 @@ return [
 	'post.pinned'               => 'Kiinnitetty',
 	'post.stickied'             => 'Kiinnitetty',
 	'post.locked'               => 'Lukittu',
+	'post.expires'              => 'Tämä lanka on vanha, sitä ei enää nosteta ja se poistetaan noin :time.',
+	'post.expired'              => 'Tämän langan aika on umpeutunut, se poistetaan laudan seuraavan viestin yhteydessä.',
+	'post.bump_limit'           => 'Tämä lanka on saavuttanut :count vastauksen nostorajan, eikä sitä enää nosteta.',
 
 	// Delete form
 	'delete.title'              => 'Poista viesti',
 	'delete.password'           => 'Salasana',
 	'delete.submit'             => 'Poista',
+	'delete.file_only'          => 'Vain tiedosto',
 
 	// Report form
 	'report.notice'             => 'HUOMAUTUS',
@@ -69,6 +76,12 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Hae lankoja',
+	'catalog.sort.bump'         => 'Nostojärjestys',
+	'catalog.sort.new'          => 'Uusimmat',
+	'catalog.sort.old'          => 'Vanhimmat',
+	'catalog.sort.many'         => 'Eniten vastauksia',
+	'catalog.sort.few'          => 'Vähiten vastauksia',
+	'catalog.sort.speed'        => 'Nopeimmat',
 
 	// Search plugin
 	'search.title'              => 'Haku',
@@ -83,6 +96,11 @@ return [
 	'search.timeout'            => 'Haku kesti liian kauan, kokeile tarkempia hakusanoja',
 	'search.thread'             => 'Lanka',
 	'search.truncated'          => 'Viesti lyhennetty. Klikkaa tästä nähdäksesi koko viestin.',
+
+	// Sodane plugin
+	'sodane.title'              => 'Samaa mieltä tämän viestin kanssa',
+	'sodane.count'              => 'Samaa mieltä x:count',
+	'catalog.sort.sodane'       => 'Eniten samaa mieltä',
 
 	// Home page
 	'home.boards'               => 'Laudat',
@@ -176,6 +194,7 @@ return [
 	'manage.filter_enabled'     => 'Käytössä',
 	'manage.toggle_lock'        => 'Lukitse/avaa (lanka)',
 	'manage.toggle_sticky'      => 'Kiinnitä/irrota (lanka)',
+	'manage.toggle_expire'      => 'Merkitse poistettavaksi/peru (lanka)',
 	'manage.move_thread'        => 'Siirrä (lanka)',
 	'manage.management_iface'   => 'Hallintapaneeli',
 	'manage.approve_report'     => 'Hyväksy (ilmianto)',
@@ -367,6 +386,12 @@ return [
 	// Error page
 	'error.title'               => 'Virhe',
 	'error.fallback'            => 'jokin meni pieleen...',
+
+	// Durations
+	'time.days'                 => ':count vrk',
+	'time.hours'                => ':count h',
+	'time.minutes'              => ':count min',
+	'time.seconds'              => ':count s',
 
 	// File info
 	'file.file'                 => 'Tiedosto:',

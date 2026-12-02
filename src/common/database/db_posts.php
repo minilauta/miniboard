@@ -233,6 +233,61 @@ function count_threads(string $session_id, ?string $board_id, bool $hidden = fal
   return $sth->fetchColumn();
 }
 
+/**
+ * Selects the threads of a catalog page in the given order, with their reply count as `replies_n`. Pinned threads come
+ * first, then stickied threads if $stickied_first (never on main-type boards, $board_id = null).
+ *
+ * NOTE: $order_by is SQL, it must come from funcs_board_catalog_sorts() and never from user input. It refers to the
+ * columns of the thread as t.<column> and to its reply count as t.replies_n.
+ */
+function select_catalog_threads(string $session_id, ?int $user_role, ?string $board_id, string $order_by, bool $stickied_first, int $offset = 0, int $limit = 50): array|bool {
+  $dbh = get_db_handle();
+  $params = [
+    'session_id_pin' => $session_id,
+    'session_id' => $session_id,
+    'user_role_1' => $user_role,
+    'user_role_2' => $user_role,
+    'limit' => $limit,
+    'offset' => $offset,
+  ];
+
+  if ($board_id != null) {
+    $where_board = 'p.board_id = :board_id';
+    $params['board_id'] = $board_id;
+  } else {
+    $where_board = '
+      p.board_id IS NOT NULL
+      AND (
+        NOT EXISTS (SELECT 1 FROM board_filters WHERE session_id = :session_id_bf1)
+        OR p.board_id IN (SELECT board_id FROM board_filters WHERE session_id = :session_id_bf2)
+      )
+    ';
+    $params['session_id_bf1'] = $session_id;
+    $params['session_id_bf2'] = $session_id;
+  }
+
+  $stickied = ($board_id != null && $stickied_first) ? 't.stickied DESC,' : '';
+
+  $sth = $dbh->prepare('
+    SELECT t.* FROM (
+      SELECT
+        p.*,
+        pin.post_id IS NOT NULL AS pinned,
+        (SELECT COUNT(*) FROM posts AS r WHERE r.board_id = p.board_id AND r.parent_id = p.post_id) AS replies_n
+      FROM posts AS p
+      LEFT JOIN pins AS pin ON pin.session_id = :session_id_pin AND pin.board_id = p.board_id AND pin.post_id = p.post_id
+      WHERE ' . $where_board . ' AND p.parent_id IS NULL AND p.post_id NOT IN (
+        SELECT post_id FROM hides WHERE session_id = :session_id AND board_id = p.board_id
+      )
+      AND (p.req_role IS NULL OR (:user_role_1 IS NOT NULL AND :user_role_2 <= p.req_role))
+    ) AS t
+    ORDER BY t.pinned DESC, ' . $stickied . ' ' . $order_by . ', t.post_id DESC
+    LIMIT :limit OFFSET :offset
+  ');
+  $sth->execute($params);
+  return $sth->fetchAll();
+}
+
 function count_posts(string $session_id, ?string $board_id, int $parent_id, bool $hidden = false): int|bool {
   $dbh = get_db_handle();
   $sth = null;
@@ -362,6 +417,7 @@ function delete_post(string $board_id, int $post_id): bool {
 }
 
 // TODO: improve this, shit query, was I drunk??
+// NOTE: threads marked for deletion (expires IS NOT NULL) are never bumped
 function bump_thread(string $board_id, int $post_id): bool {
   $dbh = get_db_handle();
   $sth = $dbh->prepare('
@@ -380,7 +436,7 @@ function bump_thread(string $board_id, int $post_id): bool {
       ORDER BY p.timestamp DESC
       LIMIT 1
     )
-    WHERE t.board_id = :board_id_3 AND t.post_id = :post_id_3 AND t.parent_id IS NULL
+    WHERE t.board_id = :board_id_3 AND t.post_id = :post_id_3 AND t.parent_id IS NULL AND t.expires IS NULL
   ');
   return $sth->execute([
     'board_id_1' => $board_id,
@@ -447,17 +503,22 @@ function select_posts_by_file_hex(string $file_hex): array|bool {
   return $sth->fetchAll();
 }
 
-function select_threads_past_offset(string $board_id, int $offset = 100, int $limit = 100): array|bool {
+/**
+ * Selects the threads of a board that are not marked for deletion and are past the first $offset threads, ordered the
+ * way the board orders its threads (stickied first, then by bump time).
+ */
+function select_active_threads_past_offset(string $board_id, int $offset = 100, int $limit = 100): array|bool {
   $dbh = get_db_handle();
   $sth = $dbh->prepare('
     SELECT
       id,
       post_id,
-      board_id
+      board_id,
+      stickied
     FROM posts
     WHERE
-      board_id = :board_id AND parent_id IS NULL
-    ORDER BY stickied DESC, bumped DESC
+      board_id = :board_id AND parent_id IS NULL AND expires IS NULL
+    ORDER BY stickied DESC, bumped DESC, post_id DESC
     LIMIT :limit OFFSET :offset
   ');
   $sth->execute([
@@ -466,6 +527,71 @@ function select_threads_past_offset(string $board_id, int $offset = 100, int $li
     'offset' => $offset
   ]);
   return $sth->fetchAll();
+}
+
+/**
+ * Marks threads for deletion by their internal IDs, stickied threads and threads that are already marked are skipped.
+ * Returns the number of threads marked.
+ *
+ * @param int[] $ids
+ */
+function mark_threads_expires(array $ids, int $expires): int {
+  if (count($ids) === 0) {
+    return 0;
+  }
+
+  $dbh = get_db_handle();
+  $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+  $sth = $dbh->prepare("
+    UPDATE posts
+    SET expires = ?
+    WHERE id IN ({$placeholders}) AND parent_id IS NULL AND stickied = 0 AND expires IS NULL
+  ");
+  $sth->execute([$expires, ...array_map('intval', $ids)]);
+  return $sth->rowCount();
+}
+
+/**
+ * Selects the threads of a board whose deletion time has passed.
+ */
+function select_expired_threads(string $board_id, int $now, int $limit = 100): array|bool {
+  $dbh = get_db_handle();
+  $sth = $dbh->prepare('
+    SELECT
+      board_id,
+      post_id,
+      parent_id
+    FROM posts
+    WHERE
+      board_id = :board_id AND parent_id IS NULL AND expires IS NOT NULL AND expires <= :now
+    ORDER BY expires ASC
+    LIMIT :limit
+  ');
+  $sth->execute([
+    'board_id' => $board_id,
+    'now' => $now,
+    'limit' => $limit,
+  ]);
+  return $sth->fetchAll();
+}
+
+/**
+ * Marks a thread for deletion at $expires, or unmarks it if it was already marked. Returns the number of threads changed.
+ */
+function toggle_post_expires(string $board_id, int $post_id, int $expires): int {
+  $dbh = get_db_handle();
+  $sth = $dbh->prepare('
+    UPDATE posts
+    SET
+      expires = IF(expires IS NULL, :expires, NULL)
+    WHERE board_id = :board_id AND post_id = :post_id AND parent_id IS NULL
+  ');
+  $sth->execute([
+    'expires' => $expires,
+    'board_id' => $board_id,
+    'post_id' => $post_id
+  ]);
+  return $sth->rowCount();
 }
 
 function anonymize_posts_after(int $anonymize_after): bool {

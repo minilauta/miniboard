@@ -551,6 +551,28 @@ function funcs_manage_toggle_sticky(array $select): string {
   return $status;
 }
 
+/**
+ * Marks the selected threads for deletion (deleted after the expire_after of their board), or unmarks them if they are
+ * already marked. Unmarked threads can be bumped again, replies made while a thread was marked do not bump it.
+ */
+function funcs_manage_toggle_expire(array $select): string {
+  $processed = 0;
+  foreach ($select as $val) {
+    // parse board id and post id
+    $selected_parsed = explode('/', $val);
+    $selected_board_id = $selected_parsed[0];
+    $selected_post_id = intval($selected_parsed[1] ?? 0);
+
+    // mark/unmark the thread, replies are skipped
+    $board_cfg = funcs_common_get_board_cfg($selected_board_id);
+    $processed += toggle_post_expires($selected_board_id, $selected_post_id, time() + $board_cfg['expire_after']);
+  }
+
+  $status = "Toggled deletion mark for {$processed} threads";
+  funcs_manage_log($status);
+  return $status;
+}
+
 function funcs_manage_edit_post(array $input): string {
   // fetch existing post
   $post = select_post($input['board_id'], $input['post_id']);

@@ -117,15 +117,11 @@ class BoardModule implements core\Module
 			// get query params
 			$query_params = funcs_common_parse_query_str($_SERVER);
 			$query_page = funcs_common_parse_input_int($query_params, 'page', 0, 0, 1000);
+			$query_sort = funcs_board_catalog_sort_key($query_params['sort'] ?? null);
+			$sort = funcs_board_catalog_sorts()[$query_sort];
 
-			// get threads
-			$threads = select_threads($session_id, $user_role, $board_query_id, true, $board_threads_per_catalog_page * $query_page, $board_threads_per_catalog_page, false);
-
-			// get thread metadata
-			// TODO: file counts, etc...
-			foreach ($threads as $key => $thread) {
-				$threads[$key]['replies_n'] = count_posts('NULL', $thread['board_id'], $thread['post_id'], false);
-			}
+			// get threads, with their reply counts
+			$threads = select_catalog_threads($session_id, $user_role, $board_query_id, $sort['order_by'], $sort['stickied_first'], $board_threads_per_catalog_page * $query_page, $board_threads_per_catalog_page);
 
 			// get thread count
 			$threads_n = count_threads($session_id, $board_query_id, false);
@@ -135,7 +131,8 @@ class BoardModule implements core\Module
 				'threads' => $threads,
 				'page' => $query_page,
 				'page_n' => ceil($threads_n / $board_threads_per_catalog_page),
-				'board_filters' => $board_filters
+				'board_filters' => $board_filters,
+				'sort' => $query_sort,
 			]);
 		});
 
@@ -266,9 +263,11 @@ class BoardModule implements core\Module
 						header("Location: /{$history['dst_board_id']}/{$history['dst_post_id']}/", true, 301);
 						return;
 					}
-					$msg = $event === PostEvent::DeletedAdmin
-						? "thread /{$board_cfg['id']}/{$vars['thread_id']}/ was deleted by a moderator"
-						: "thread /{$board_cfg['id']}/{$vars['thread_id']}/ was deleted by its author";
+					$msg = match ($event) {
+						PostEvent::DeletedAdmin => "thread /{$board_cfg['id']}/{$vars['thread_id']}/ was deleted by a moderator",
+						PostEvent::DeletedUser => "thread /{$board_cfg['id']}/{$vars['thread_id']}/ was deleted by its author",
+						PostEvent::Expired => "thread /{$board_cfg['id']}/{$vars['thread_id']}/ was deleted because it expired",
+					};
 					throw new \AppException('index', 'route', $msg, SC_NOT_FOUND);
 				}
 				throw new \AppException('index', 'route', "thread with ID /{$board_cfg['id']}/{$vars['thread_id']} not found", SC_NOT_FOUND);
@@ -281,6 +280,7 @@ class BoardModule implements core\Module
 
 			// get replies
 			$thread['replies'] = select_posts($session_id, $user_role, $thread['board_id'], $thread['post_id'], false, 0, 9001);
+			$thread['replies_n'] = count($thread['replies']);
 
 			echo $this->renderer->render(__DIR__ . '/templates/thread.phtml', [
 				'board' => $board_cfg,
@@ -601,6 +601,7 @@ class BoardModule implements core\Module
 						PostEvent::Moved => "post was moved to /{$history['dst_board_id']}/{$history['dst_post_id']}/",
 						PostEvent::DeletedAdmin => "post was deleted by a moderator",
 						PostEvent::DeletedUser => "post was deleted by its author",
+						PostEvent::Expired => "thread was deleted because it expired",
 					};
 				}
 				echo $this->renderer->render(__DIR__ . '/templates/components/post_preview_null.phtml', [
@@ -734,13 +735,16 @@ class BoardModule implements core\Module
 			throw new \AppException('index', 'route', "this ip address has been banned for reason: {$ban['reason']}. the ban will expire on {$ban_expires}", SC_FORBIDDEN);
 		}
 	
+		// delete threads whose deletion time has passed, a reply to an expired thread must not be accepted
+		funcs_board_delete_expired_threads($board_cfg['id']);
+
 		// get thread if replying
 		$thread_id = null;
 		if (isset($vars['thread_id'])) {
 			$parent = select_post($board_cfg['id'], $vars['thread_id']);
-			if ($parent != null && $parent['parent_id'] != null) {
+			if ($parent == null || $parent['parent_id'] != null) {
 				throw new \AppException('index', 'route', "thread with ID /{$board_cfg['id']}/{$vars['thread_id']} not found", SC_NOT_FOUND);
-			} else if ($parent != null) {
+			} else {
 				if ($parent['locked'] !== 0 && !$user_is_logged_in) {
 					throw new \AppException('index', 'route', "thread with ID /{$board_cfg['id']}/{$vars['thread_id']} is locked", SC_FORBIDDEN);
 				}
@@ -876,27 +880,24 @@ class BoardModule implements core\Module
 		// insert post
 		$inserted_post_id = insert_post($post);
 	
-		// bump thread
+		// bump thread, threads marked for deletion are not bumped
 		$email_split = array_map(fn($val): string => strtolower($val), explode(' ', $post['email']));
 		$thread_bumped = false;
-		if ($post['parent_id'] != null && !in_array('sage', $email_split)) {
+		if ($post['parent_id'] != null && !in_array('sage', $email_split) && $parent['expires'] === null) {
 			$thread_replies_n = count_posts('NULL', $post['board_id'], $post['parent_id'], false);
 			if ($thread_replies_n <= $board_cfg['max_replies']) {
 				$thread_bumped = bump_thread($post['board_id'], $post['parent_id']);
 			}
 		}
-	
-		// cleanup board (100 threads at a time)
-		if ($thread_id == null && isset($board_cfg['max_threads']) && $board_cfg['max_threads'] > 0) {
-			// select all threads that exceed 'max_threads'
-			$threads_to_be_deleted = select_threads_past_offset($post['board_id'], $board_cfg['max_threads'], 100);
-		
-			// delete selected threads along with replies, files, etc...
-			foreach ($threads_to_be_deleted as &$thread) {
-				funcs_common_delete_post($thread['board_id'], $thread['post_id']);
-			}
+
+		// mark the threads pushed past 'max_threads' by a new thread for deletion
+		if ($thread_id == null) {
+			funcs_board_mark_threads($board_cfg);
 		}
-	
+
+		// delete threads whose deletion time has passed (right away if 'expire_after' is 0)
+		funcs_board_delete_expired_threads($board_cfg['id']);
+
 		// anonymize board
 		$anonymize_after = cfg('anonymize_after');
 		if ($anonymize_after > 0) {
@@ -933,8 +934,13 @@ class BoardModule implements core\Module
 		// validate request fields
 		funcs_common_validate_fields($_POST, [
 			'password'  => ['required' => true, 'type' => 'string', 'max_len' => 64],
-			'delete'    => ['required' => true, 'type' => 'array']
+			'delete'    => ['required' => true, 'type' => 'array'],
+			'fileonly'  => ['required' => false, 'type' => 'string', 'max_len' => 1]
 		]);
+
+		// delete only the files of the posts, the posts are kept
+		$file_only = isset($_POST['fileonly']) && $_POST['fileonly'] === '1';
+		$redirect_url = null;
 
 		// loop over each post, check pass and mark as deleted
 		foreach ($_POST['delete'] as $val) {
@@ -960,6 +966,32 @@ class BoardModule implements core\Module
 			// verify password
 			if (funcs_common_verify_password($_POST['password'], $post['password']) !== true) {
 				throw new \AppException('index', 'route', "invalid password for post with ID /{$delete_board_id}/{$delete_post_id}", SC_FORBIDDEN);
+			}
+
+			if ($file_only) {
+				// return to the thread of the post, the post is still there
+				$redirect_url = '/' . $post['board_id'] . '/' . ($post['parent_id'] ?? $post['post_id']) . '/#' . $post['board_id'] . '-' . $post['post_id'];
+
+				// posts without a file are skipped
+				if (empty($post['file'])) {
+					continue;
+				}
+
+				// a thread must keep its file (or embed) on boards that require one on new threads
+				if (!funcs_board_can_delete_file_only($board_cfg, $post)) {
+					throw new \AppException('index', 'route', "the file of thread /{$delete_board_id}/{$delete_post_id} cannot be deleted, threads on /{$board_cfg['id']}/ require a file or an embed", SC_FORBIDDEN);
+				}
+
+				// unlink the files (unless other posts use them) and clear the file of the post
+				$warnings = funcs_common_delete_post_files($post);
+				if (!clear_post_files($post['board_id'], $post['post_id'])) {
+					$warnings[] = "failed to clear files of post /{$post['board_id']}/{$post['post_id']}/";
+				}
+				if ($warnings) {
+					throw new \AppException('index', 'route', "failed to delete the file of post with ID /{$delete_board_id}/{$delete_post_id}", SC_INTERNAL_ERROR);
+				}
+
+				continue;
 			}
 
 			// record post history
@@ -991,7 +1023,7 @@ class BoardModule implements core\Module
 				'Content-Type' => 'application/json'
 			],
 			'status' => 200,
-			'body' => json_encode(['redirect_url' => '/' . $board_cfg['id'] . '/']),
+			'body' => json_encode(['redirect_url' => $redirect_url ?? '/' . $board_cfg['id'] . '/']),
 		];
 	}
 

@@ -38,6 +38,9 @@ return [
 	'form.max_filesize'         => '最大投稿データ量は :size までです。',
 	'form.thumb_info'           => '画像は :size ピクセルを超えると縮小表示されます。',
 	'form.kaomoji-toggle'       => '顔文字',
+	'form.retention'            => 'この板のスレッド保存数は:count件です。古いスレッドは削除予定になり、:duration後に消えます。',
+	'form.retention_now'        => 'この板のスレッド保存数は:count件です。古いスレッドは消えます。',
+	'form.bump_limit'           => 'レスが:count件を超えるとスレッドは上がらなくなります。',
 
 	// Thread / Posts
 	'post.posting_mode'         => '送信モード：',
@@ -48,11 +51,15 @@ return [
 	'post.pinned'               => 'ピン留め',
 	'post.stickied'             => '固定',
 	'post.locked'               => 'スレッドストップ',
+	'post.expires'              => 'このスレは古いので、もうすぐ消えます。:time頃消えます。',
+	'post.expired'              => 'このスレは古いので、もうすぐ消えます。',
+	'post.bump_limit'           => 'レス数が上限（:count件）に達したので、このスレはもう上がりません。',
 
 	// Delete form
 	'delete.title'              => '記事削除',
 	'delete.password'           => '削除キー',
 	'delete.submit'             => '削除',
+	'delete.file_only'          => '画像だけ消す',
 
 	// Report form
 	'report.notice'             => '注意',
@@ -69,6 +76,12 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'スレッドを検索',
+	'catalog.sort.bump'         => 'カタログ',
+	'catalog.sort.new'          => '新順',
+	'catalog.sort.old'          => '古順',
+	'catalog.sort.many'         => '多順',
+	'catalog.sort.few'          => '少順',
+	'catalog.sort.speed'        => '勢順',
 
 	// Search plugin
 	'search.title'              => '検索',
@@ -83,6 +96,11 @@ return [
 	'search.timeout'            => '検索に時間がかかりすぎました。より具体的な語句で検索してください',
 	'search.thread'             => 'スレッド',
 	'search.truncated'          => '省略されました。ここをクリックすると全文を表示します。',
+
+	// Sodane plugin
+	'sodane.title'              => 'そうだね',
+	'sodane.count'              => 'そうだねx:count',
+	'catalog.sort.sodane'       => 'そ順',
 
 	// Home page
 	'home.boards'               => '板一覧',
@@ -176,6 +194,7 @@ return [
 	'manage.filter_enabled'     => '有効',
 	'manage.toggle_lock'        => 'ストップ/再開（スレッド）',
 	'manage.toggle_sticky'      => '固定/固定解除（スレッド）',
+	'manage.toggle_expire'      => '削除予定にする/解除（スレッド）',
 	'manage.move_thread'        => '移動（スレッド）',
 	'manage.management_iface'   => '管理画面',
 	'manage.approve_report'     => '却下（削除依頼）',
@@ -367,6 +386,12 @@ return [
 	// Error page
 	'error.title'               => 'エラー',
 	'error.fallback'            => '問題が発生しました…',
+
+	// Durations
+	'time.days'                 => ':count日',
+	'time.hours'                => ':count時間',
+	'time.minutes'              => ':count分',
+	'time.seconds'              => ':count秒',
 
 	// File info
 	'file.file'                 => 'ファイル名：',

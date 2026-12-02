@@ -8,6 +8,9 @@
   <div class="deleteform-group">
     <label for="delete"><?=__('delete.title')?></label>
     <input id="deleteform-password" type="password" name="password" placeholder="<?=__('delete.password')?>" size="8">
+    <?php if (empty($board['text'])): ?>
+      <label><input id="deleteform-fileonly" type="checkbox" name="fileonly" value="1"> <?=__('delete.file_only')?></label>
+    <?php endif; ?>
     <input type="submit" value="<?=__('delete.submit')?>">
   </div>
 </form>

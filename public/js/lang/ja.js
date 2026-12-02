@@ -2,6 +2,9 @@ const ja = {
   '_name': '日本語',
 
   // Context menu items
+  'menu.quote_text': '本文を引用',
+  'menu.quote_id': '発言No.を引用',
+  'menu.quote_file': '画像ファイル名を引用',
   'menu.report_post': '削除依頼(del)',
   'menu.hide_thread': 'スレッドを隠す',
   'menu.unhide_thread': 'スレッドを再表示',

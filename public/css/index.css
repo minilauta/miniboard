@@ -284,6 +284,24 @@ div.post-message .spoiler:hover {
   font-weight: bold;
 }
 
+/* post notices: e.g. deletion time of threads marked for deletion, bump limit */
+.post-notice {
+  margin: 4px 0;
+  font-weight: bold;
+}
+
+div.post-catalog.thread-expiring {
+  opacity: 0.6;
+}
+
+.post-catalog-bump-limit {
+  text-decoration: underline;
+}
+
+.catalog-sorts {
+  white-space: nowrap;
+}
+
 .catalog {
   text-align: center;
 }

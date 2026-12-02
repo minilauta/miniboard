@@ -503,6 +503,37 @@ function listener_dropdown_menu_button_click(event) {
     switch (data.cmd) {
       case 'post-menu':
         let lis = [];
+        let mode_el = document.getElementById('mode');
+        if (mode_el != null && mode_el.dataset.mode === 'reply') {
+          lis.push({
+            type: 'li',
+            text: t('menu.quote_text'),
+            data: {
+              cmd: 'quote_text',
+              board_id: data.board_id,
+              id: data.id
+            }
+          }, {
+            type: 'li',
+            text: t('menu.quote_id'),
+            data: {
+              cmd: 'quote_id',
+              board_id: data.board_id,
+              id: data.id
+            }
+          });
+          if (get_file_original(document.getElementById(data.board_id + '-' + data.id)) != null) {
+            lis.push({
+              type: 'li',
+              text: t('menu.quote_file'),
+              data: {
+                cmd: 'quote_file',
+                board_id: data.board_id,
+                id: data.id
+              }
+            });
+          }
+        }
         lis.push({
           type: 'li',
           text: t('menu.report_post'),
@@ -836,6 +867,11 @@ function create_mobile_ref_hash_link(ref_link) {
   let thumb = document.getElementById('thumb-' + data.board_id + '-' + data.id);
 
   switch (data.cmd) {
+    case 'quote_text':
+    case 'quote_id':
+    case 'quote_file':
+      insert_quote_to_message(data.cmd, data.board_id, data.id);
+      break;
     case 'report':
       ui_window.open_native('/' + data.board_id + '/' + data.id + '/report', '_blank', 'location=true,status=true,width=480,height=640');
       break;
@@ -1536,6 +1572,89 @@ function insert_text_to_message(text) {
   postform_message.value = text_val.slice(0, text_idx) + text + text_val.slice(text_idx);
   postform_message.setSelectionRange(text_idx + text.length, text_idx + text.length);
   postform_message.focus({ preventScroll: true });
+}
+
+/**
+ * Returns the original file name of the file of a post, null if the post has no file (or it is an embed).
+ * @param {*} post_el 
+ * @returns 
+ */
+function get_file_original(post_el) {
+  const file_info = get_finfo(post_el);
+  if (file_info == null || file_info.file_info == null || file_info.file_ext === 'embed') {
+    return null;
+  }
+
+  const file_original = file_info.file_info.dataset.file_original;
+  return file_original != null && file_original.trim().length > 0 ? file_original.trim() : null;
+}
+
+/**
+ * Returns the message of a post as quote lines ('>' + line), null if the post has no message.
+ * @param {*} post_el 
+ * @returns 
+ */
+function get_post_quote_text(post_el) {
+  const message = post_el.querySelector('.post-message');
+  if (message == null) {
+    return null;
+  }
+
+  // NOTE: the rendered message keeps its line breaks next to the <br> tags, the text content has them
+  const clone = message.cloneNode(true);
+  clone.querySelectorAll('.truncated').forEach((element) => element.parentNode.removeChild(element));
+  const lines = clone.textContent
+    .replace(/\r/g, '')
+    .replace(/^\s+|\s+$/g, '')
+    .split('\n')
+    .filter((line) => line.trim().length > 0);
+
+  if (lines.length === 0) {
+    return null;
+  }
+
+  return lines.map((line) => '>' + line).join('\n') + '\n';
+}
+
+/**
+ * Inserts a quote of a post to the message: its text, its post number or its file name.
+ * @param {string} cmd quote_text, quote_id or quote_file
+ * @param {string} board_id 
+ * @param {string} id 
+ * @returns 
+ */
+function insert_quote_to_message(cmd, board_id, id) {
+  const post_el = document.getElementById(board_id + '-' + id);
+  if (post_el == null) {
+    return;
+  }
+
+  let text = null;
+  switch (cmd) {
+    case 'quote_text':
+      text = get_post_quote_text(post_el);
+      break;
+    case 'quote_id':
+      text = '>>' + id + '\n';
+      break;
+    case 'quote_file':
+      const file_original = get_file_original(post_el);
+      if (file_original != null) {
+        text = '>' + file_original + '\n';
+      }
+      break;
+  }
+
+  if (text == null) {
+    return;
+  }
+
+  // if enabled: create quickreply window
+  if (state.thread_quickreply) {
+    open_quickreply_on_post(id);
+  }
+
+  insert_text_to_message(text);
 }
 
 /**

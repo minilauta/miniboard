@@ -18,9 +18,10 @@
         $file_meta = funcs_common_format_file_info($post, $file_name);
       }
 
+      // NOTE: file_original is stored HTML escaped (quotes included), the browser unescapes the data attribute
       $t_file = __('file.file');
       echo "
-        <div class='file-info break-words'>
+        <div class='file-info break-words' data-file_original='{$post['file_original']}'>
           {$t_file} <a href='{$post['file_rendered']}' target='_blank'>{$post['file_rendered']}</a>
           -
           ({$file_meta})

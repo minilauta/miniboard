@@ -16,6 +16,7 @@
         <span class="post-id">
           <a href="/<?=$post['board_id']?>/<?=$post['post_id']?>/#<?=$post['board_id']?>-<?=$post['post_id']?>">No.</a><a href="/<?=$post['board_id']?>/<?=$post['post_id']?>/#q<?=$post['post_id']?>"><?=$post['post_id']?></a>
         </span>
+        <?php if (isset($app)) $app->run_hooks('board.post.info', $post); ?>
         <?php
           $t_stickied = __('post.stickied');
           $t_locked = __('post.locked');
@@ -50,6 +51,7 @@
           ?>
         </div>
       </div>
+      <?=$this->render(__DIR__ . '/post_notices.phtml', ['board' => $board, 'post' => $post])?>
     </div>
   </div>
   <?php

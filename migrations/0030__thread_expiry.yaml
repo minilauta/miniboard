@@ -1,0 +1,6 @@
+# add column `expires` to posts table, `expires` is the time they are actually deleted
+
+version: 30
+script: |
+  ALTER TABLE posts ADD COLUMN IF NOT EXISTS `expires` int unsigned NULL AFTER `bumped`,
+                    ADD KEY IF NOT EXISTS `idx_posts_expires` (`expires`);

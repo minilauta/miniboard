@@ -1,0 +1,9 @@
+<?php
+  $notice_board = (isset($board) && $board['id'] === $post['board_id']) ? $board : (funcs_common_get_boards()[$post['board_id']] ?? null);
+?>
+<?php if (isset($post['expires'])): ?>
+  <div class="post-notice post-notice-expires" data-expires="<?=(int) $post['expires']?>"><?=$post['expires'] > time() ? __('post.expires', ['time' => date(cfg('dateformat'), $post['expires'])]) : __('post.expired')?></div>
+<?php endif; ?>
+<?php if ($notice_board !== null && isset($post['replies_n']) && $notice_board['max_replies'] > 0 && $post['replies_n'] >= $notice_board['max_replies']): ?>
+  <div class="post-notice post-notice-bump-limit"><?=__('post.bump_limit', ['count' => $notice_board['max_replies']])?></div>
+<?php endif; ?>

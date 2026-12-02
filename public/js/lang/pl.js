@@ -2,6 +2,9 @@ const pl = {
   '_name': 'Polski',
 
   // Context menu items
+  'menu.quote_text': 'Cytuj tekst',
+  'menu.quote_id': 'Cytuj numer posta',
+  'menu.quote_file': 'Cytuj nazwę pliku',
   'menu.report_post': 'Zgłoś post',
   'menu.hide_thread': 'Ukryj wątek',
   'menu.unhide_thread': 'Pokaż wątek',

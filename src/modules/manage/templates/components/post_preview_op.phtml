@@ -24,4 +24,5 @@
       <?=$post['message_rendered']?>
     </div>
   </div>
+  <?=$this->render(__ROOT__ . '/modules/board/templates/components/post_notices.phtml', ['board' => null, 'post' => $post])?>
 </div>

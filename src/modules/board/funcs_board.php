@@ -3,12 +3,14 @@
 use Psr\Http\Message\UploadedFileInterface;
 use minichan\core\SwfParser;
 use minichan\core\SwfParserException;
+use minichan\models\PostEvent;
 
 require_once __ROOT__ . '/common/config.php';
 require_once __ROOT__ . '/common/constants.php';
 require_once __ROOT__ . '/core/config_store.php';
 require_once __ROOT__ . '/core/swf_parser.php';
 require_once __ROOT__ . '/common/exception.php';
+require_once __ROOT__ . '/models/post_history.php';
 
 /**
  * Validate user access to target board.
@@ -1023,4 +1025,115 @@ function funcs_board_create_report(string $ip, string $board_id, int $post_id, i
     'type'      => $types[$type],
     'reason'    => $reason
   ];
+}
+
+/**
+ * Returns true if the file (or embed) of a post can be deleted while the post is kept: always for replies, for threads
+ * only on boards that allow threads without a file or an embed (nofileok).
+ */
+function funcs_board_can_delete_file_only(array $board_cfg, array $post): bool {
+  return $post['parent_id'] !== null || $board_cfg['nofileok'] === true;
+}
+
+/**
+ * Returns the catalog sort orders, keyed by the value of the ?sort= query parameter, the first one is the default.
+ *
+ * Each sort order has:
+ * - label: translation key of the name of the sort order
+ * - order_by: SQL of the ORDER BY clause, see select_catalog_threads()
+ * - stickied_first: true if stickied threads are listed first
+ *
+ * NOTE: returned by reference so funcs_board_register_catalog_sort() can add to it.
+ */
+function &funcs_board_catalog_sorts(): array {
+  static $sorts = [
+    'bump'  => ['label' => 'catalog.sort.bump',  'order_by' => 't.bumped DESC',                                           'stickied_first' => true],
+    'new'   => ['label' => 'catalog.sort.new',   'order_by' => 't.timestamp DESC',                                        'stickied_first' => false],
+    'old'   => ['label' => 'catalog.sort.old',   'order_by' => 't.timestamp ASC, t.post_id ASC',                          'stickied_first' => false],
+    'many'  => ['label' => 'catalog.sort.many',  'order_by' => 't.replies_n DESC',                                        'stickied_first' => false],
+    'few'   => ['label' => 'catalog.sort.few',   'order_by' => 't.replies_n ASC',                                         'stickied_first' => false],
+    'speed' => ['label' => 'catalog.sort.speed', 'order_by' => 't.replies_n / GREATEST(UNIX_TIMESTAMP() - t.timestamp, 1) DESC', 'stickied_first' => false],
+  ];
+
+  return $sorts;
+}
+
+/**
+ * Adds a catalog sort order, e.g. from a plugin, see funcs_board_catalog_sorts().
+ *
+ * NOTE: $order_by is put into the query as is, it must never contain user input.
+ */
+function funcs_board_register_catalog_sort(string $key, string $label, string $order_by, bool $stickied_first = false): void {
+  if (!preg_match('/^[a-z0-9_]{1,32}$/', $key)) {
+    throw new InvalidArgumentException("invalid catalog sort key '{$key}'");
+  }
+
+  $sorts = &funcs_board_catalog_sorts();
+  if (isset($sorts[$key])) {
+    throw new InvalidArgumentException("catalog sort '{$key}' already exists");
+  }
+
+  $sorts[$key] = ['label' => $label, 'order_by' => $order_by, 'stickied_first' => $stickied_first];
+}
+
+/**
+ * Returns the key of a catalog sort order from user input, the default sort order if the input is not a sort order.
+ */
+function funcs_board_catalog_sort_key(mixed $input): string {
+  $sorts = funcs_board_catalog_sorts();
+  return is_string($input) && isset($sorts[$input]) ? $input : array_key_first($sorts);
+}
+
+/**
+ * Marks the threads of a board that are pushed past its max_threads for deletion, they are deleted expire_after seconds
+ * later. Stickied threads are never marked. Returns the number of threads marked.
+ */
+function funcs_board_mark_threads(array $board_cfg): int {
+  $max_threads = (int) ($board_cfg['max_threads'] ?? 0);
+  if ($max_threads <= 0) {
+    return 0;
+  }
+
+  // NOTE: 100 threads at a time, each new thread pushes out at most one thread
+  $threads = select_active_threads_past_offset($board_cfg['id'], $max_threads, 100);
+  $ids = array_column(array_filter($threads, fn(array $thread) => (int) $thread['stickied'] === 0), 'id');
+
+  return mark_threads_expires($ids, time() + (int) $board_cfg['expire_after']);
+}
+
+/**
+ * Deletes the threads of a board whose deletion time has passed, returns the number of threads deleted.
+ *
+ * NOTE: called when someone posts on the board, until then expired threads are still shown.
+ */
+function funcs_board_delete_expired_threads(string $board_id): int {
+  $deleted = 0;
+
+  foreach (select_expired_threads($board_id, time(), 100) as $thread) {
+    foreach (funcs_common_delete_post($thread['board_id'], $thread['post_id']) as $warning) {
+      error_log("board: delete expired thread: {$warning}");
+    }
+
+    insert_post_history($thread['board_id'], $thread['post_id'], null, PostEvent::Expired->value);
+    $deleted++;
+  }
+
+  return $deleted;
+}
+
+/**
+ * Formats a duration in seconds in the largest unit that divides it evenly, days are used from 2 days onwards.
+ */
+function funcs_board_format_duration(int $seconds): string {
+  if ($seconds >= 2 * 86400 && $seconds % 86400 === 0) {
+    return __('time.days', ['count' => intdiv($seconds, 86400)]);
+  }
+
+  foreach (['hours' => 3600, 'minutes' => 60] as $unit => $unit_seconds) {
+    if ($seconds >= $unit_seconds && $seconds % $unit_seconds === 0) {
+      return __("time.{$unit}", ['count' => intdiv($seconds, $unit_seconds)]);
+    }
+  }
+
+  return __('time.seconds', ['count' => $seconds]);
 }

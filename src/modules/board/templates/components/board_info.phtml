@@ -1,6 +1,16 @@
 <ul id="board-info">
-  <li><?=__('form.supported_files', ['types' => "<span id='form-post-info-exts'>" . strtoupper(implode(', ', array_unique(array_column($board['mime_ext_types'], 0)))) . "</span>"])?></li>
-  <li><?=__('form.supported_embeds', ['types' => "<span id='form-post-info-embeds'>" . strtoupper(implode(', ', array_keys($board['embed_types']))) . "</span>"])?></li>
-  <li><?=__('form.max_filesize', ['size' => "<span id='form-post-info-fsize'>" . funcs_common_human_filesize($board['maxkb'] * 1000) . "</span>"])?></li>
-  <li><?=__('form.thumb_info', ['size' => "<span id='form-post-info-msize'>" . $board['max_width'] . 'x' . $board['max_height'] . "</span>"])?></li>
+  <?php if (empty($board['text'])): ?>
+    <li><?=__('form.supported_files', ['types' => "<span id='form-post-info-exts'>" . strtoupper(implode(', ', array_unique(array_column($board['mime_ext_types'], 0)))) . "</span>"])?></li>
+    <li><?=__('form.supported_embeds', ['types' => "<span id='form-post-info-embeds'>" . strtoupper(implode(', ', array_keys($board['embed_types']))) . "</span>"])?></li>
+    <li><?=__('form.max_filesize', ['size' => "<span id='form-post-info-fsize'>" . funcs_common_human_filesize($board['maxkb'] * 1000) . "</span>"])?></li>
+    <li><?=__('form.thumb_info', ['size' => "<span id='form-post-info-msize'>" . $board['max_width'] . 'x' . $board['max_height'] . "</span>"])?></li>
+  <?php endif; ?>
+  <?php if ($board['max_threads'] > 0): ?>
+    <?php if ($board['expire_after'] > 0): ?>
+      <li><?=__('form.retention', ['count' => $board['max_threads'], 'duration' => funcs_board_format_duration($board['expire_after'])])?></li>
+    <?php else: ?>
+      <li><?=__('form.retention_now', ['count' => $board['max_threads']])?></li>
+    <?php endif; ?>
+  <?php endif; ?>
+  <li><?=__('form.bump_limit', ['count' => $board['max_replies']])?></li>
 </ul>

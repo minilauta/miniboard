@@ -38,6 +38,9 @@ return [
 	'form.max_filesize'         => 'Maximum file size allowed is :size.',
 	'form.thumb_info'           => 'Images greater than :size will be thumbnailed.',
 	'form.kaomoji-toggle'       => 'Kaomoji',
+	'form.retention'            => 'This board keeps :count threads, older threads are marked for deletion and deleted after :duration.',
+	'form.retention_now'        => 'This board keeps :count threads, older threads are deleted.',
+	'form.bump_limit'           => 'Threads are no longer bumped after :count replies.',
 
 	// Thread / Posts
 	'post.posting_mode'         => 'Posting mode:',
@@ -48,11 +51,15 @@ return [
 	'post.pinned'               => 'Pinned',
 	'post.stickied'             => 'Stickied',
 	'post.locked'               => 'Locked',
+	'post.expires'              => 'This thread is old, it will no longer be bumped and will be deleted around :time.',
+	'post.expired'              => 'This thread has expired, it will be deleted with the next post on this board.',
+	'post.bump_limit'           => 'This thread has reached the bump limit of :count replies and will no longer be bumped.',
 
 	// Delete form
 	'delete.title'              => 'Delete Post',
 	'delete.password'           => 'Password',
 	'delete.submit'             => 'Delete',
+	'delete.file_only'          => 'File only',
 
 	// Report form
 	'report.notice'             => 'NOTICE',
@@ -69,6 +76,12 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Search threads',
+	'catalog.sort.bump'         => 'Bump order',
+	'catalog.sort.new'          => 'Newest',
+	'catalog.sort.old'          => 'Oldest',
+	'catalog.sort.many'         => 'Most replies',
+	'catalog.sort.few'          => 'Fewest replies',
+	'catalog.sort.speed'        => 'Fastest',
 
 	// Search plugin
 	'search.title'              => 'Search',
@@ -83,6 +96,11 @@ return [
 	'search.timeout'            => 'The search took too long, try more specific terms',
 	'search.thread'             => 'Thread',
 	'search.truncated'          => 'Post truncated. Click here to view the full post.',
+
+	// Sodane plugin
+	'sodane.title'              => 'Agree with this post',
+	'sodane.count'              => 'Yeah x:count',
+	'catalog.sort.sodane'       => 'Most agreed',
 
 	// Home page
 	'home.boards'               => 'Boards',
@@ -176,6 +194,7 @@ return [
 	'manage.filter_enabled'     => 'Enabled',
 	'manage.toggle_lock'        => 'Lock/unlock (thread)',
 	'manage.toggle_sticky'      => 'Sticky/unsticky (thread)',
+	'manage.toggle_expire'      => 'Mark/unmark for deletion (thread)',
 	'manage.move_thread'        => 'Move (thread)',
 	'manage.management_iface'   => 'Management interface',
 	'manage.approve_report'     => 'Approve (report)',
@@ -367,6 +386,12 @@ return [
 	// Error page
 	'error.title'               => 'Error',
 	'error.fallback'            => 'something went wrong...',
+
+	// Durations
+	'time.days'                 => ':count days',
+	'time.hours'                => ':count h',
+	'time.minutes'              => ':count min',
+	'time.seconds'              => ':count s',
 
 	// File info
 	'file.file'                 => 'File:',

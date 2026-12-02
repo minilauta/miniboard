@@ -7,6 +7,7 @@ enum PostEvent: int
 	case Moved = 1;
 	case DeletedAdmin = 2;
 	case DeletedUser = 3;
+	case Expired = 4;
 }
 
 class PostHistory

@@ -2,6 +2,9 @@ const en = {
   '_name': 'English',
 
   // Context menu items
+  'menu.quote_text': 'Quote text',
+  'menu.quote_id': 'Quote post number',
+  'menu.quote_file': 'Quote file name',
   'menu.report_post': 'Report post',
   'menu.hide_thread': 'Hide thread',
   'menu.unhide_thread': 'Unhide thread',

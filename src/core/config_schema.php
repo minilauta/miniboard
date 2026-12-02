@@ -408,7 +408,9 @@ final class ConfigSchema
 			new ConfigKey('hashid_salt', $i, $t_string, null, nullable: true, secret: true, legacy: 'MB_BOARDS',
 				description: 'crypt() salt of poster IDs (e.g. CRYPT_EXT_DES _J9..salt), shorter than 2 characters = no poster IDs'),
 			new ConfigKey('max_threads', $i, $t_int, 100, legacy: 'MB_BOARDS', validator: $min(0),
-				description: 'Threads kept on the board, older ones are deleted, 0 = unlimited'),
+				description: 'Threads kept on the board, threads pushed past this are marked for deletion (see expire_after), 0 = unlimited'),
+			new ConfigKey('expire_after', $i, $t_int, 86400, validator: $min(0),
+				description: 'Seconds a thread marked for deletion is kept before it is deleted, marked threads cannot be bumped, 0 = deleted right away'),
 			new ConfigKey('max_replies', $i, $t_int, 100, legacy: 'MB_BOARDS', validator: $min(0),
 				description: 'Replies after which a thread is no longer bumped'),
 			new ConfigKey('fields_post', $i, $t_json, [

@@ -25,9 +25,19 @@
       <?php if ($board['req_role'] === null) { ?>
         <span class="navlinks-right">[<a id="navlinks-top-rss" href="/<?=$board['id']?>/rss/" type="application/rss+xml">RSS</a>]</span>
       <?php } ?>
+      <?php $sort_default = funcs_board_catalog_sort_key(null); ?>
       [<a id="navlinks-top-index" href="/<?=$board['id']?>/"><?=__('nav.return')?></a>]
-      [<a id="navlinks-top-refresh" href="./"><?=__('nav.refresh')?></a>]
+      [<a id="navlinks-top-refresh" href="<?=$sort === $sort_default ? './' : "?sort={$sort}"?>"><?=__('nav.refresh')?></a>]
       <input id="search-catalog" class="search-catalog" type="text" name="search-catalog" autocomplete="off" placeholder="<?=__('catalog.search')?>">
+      <span id="catalog-sorts" class="catalog-sorts">
+        <?php foreach (funcs_board_catalog_sorts() as $sort_key => $sort_def): ?>
+          <?php if ($sort_key === $sort): ?>
+            [<b><?=__($sort_def['label'])?></b>]
+          <?php else: ?>
+            [<a href="<?=$sort_key === $sort_default ? './' : "?sort={$sort_key}"?>"><?=__($sort_def['label'])?></a>]
+          <?php endif; ?>
+        <?php endforeach; ?>
+      </span>
     </div>
     <hr>
     <div id="catalog" class="catalog">

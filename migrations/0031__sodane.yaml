@@ -1,0 +1,16 @@
+# sodane plugin, one row per vote, the voter is a keyed hash of the IP address of the voter
+
+version: 31
+script: |
+  CREATE TABLE IF NOT EXISTS sodane (
+    `board_id` varchar(8) NOT NULL,
+    `post_id` int unsigned NOT NULL,
+    `voter` binary(32) NOT NULL,
+    `timestamp` int unsigned NOT NULL,
+    PRIMARY KEY (`board_id`, `post_id`, `voter`),
+    CONSTRAINT `sodane_fk_boardid_postid` FOREIGN KEY (`board_id`, `post_id`)
+      REFERENCES posts (`board_id`, `post_id`)
+      ON DELETE CASCADE
+      ON UPDATE CASCADE
+  ) ENGINE=InnoDB
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

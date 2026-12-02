@@ -2,6 +2,9 @@ const fi = {
   '_name': 'Suomi',
 
   // Context menu items
+  'menu.quote_text': 'Lainaa teksti',
+  'menu.quote_id': 'Lainaa viestin numero',
+  'menu.quote_file': 'Lainaa tiedostonimi',
   'menu.report_post': 'Ilmianna postaus',
   'menu.hide_thread': 'Piilota lanka',
   'menu.unhide_thread': 'Näytä lanka',

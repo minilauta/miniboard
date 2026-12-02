@@ -2,6 +2,9 @@ const hu = {
   '_name': 'Magyar',
 
   // Context menu items
+  'menu.quote_text': 'Szöveg idézése',
+  'menu.quote_id': 'Hozzászólás számának idézése',
+  'menu.quote_file': 'Fájlnév idézése',
   'menu.report_post': 'Hozzászólás jelentése',
   'menu.hide_thread': 'Téma elrejtése',
   'menu.unhide_thread': 'Téma megjelenítése',

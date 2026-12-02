@@ -93,6 +93,11 @@ div.post-message .spoiler {
   color: #FF0000;
 }
 
+.post-notice,
+.post-catalog-bump-limit {
+  color: #FF0000;
+}
+
 .truncated {
   color: #707070;
 }

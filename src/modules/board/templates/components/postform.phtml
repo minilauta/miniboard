@@ -187,7 +187,7 @@
           <input id="form-post-password" type="password" name="password">
         </td>
       </tr>
-      <?php if ($board['type'] !== 'main' && (!isset($board['text']) || $board['text'] == false)): ?>
+      <?php if ($board['type'] !== 'main'): ?>
       <tr>
         <td class="form-list" colspan="2">
           <?=$this->render(__DIR__ . '/board_info.phtml', ['board' => $board])?>

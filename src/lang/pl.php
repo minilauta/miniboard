@@ -38,6 +38,9 @@ return [
 	'form.max_filesize'         => 'Maksymalny rozmiar pliku to :size.',
 	'form.thumb_info'           => 'Obrazy większe niż :size zostaną zmniejszone.',
 	'form.kaomoji-toggle'       => 'Kaomoji',
+	'form.retention'            => 'Limit wątków na tablicy: :count. Starsze wątki są oznaczane do usunięcia i usuwane po :duration.',
+	'form.retention_now'        => 'Limit wątków na tablicy: :count. Starsze wątki są usuwane.',
+	'form.bump_limit'           => 'Limit odpowiedzi podbijających wątek: :count.',
 
 	// Thread / Posts
 	'post.posting_mode'         => 'Tryb postowania:',
@@ -48,11 +51,15 @@ return [
 	'post.pinned'               => 'Przypięty',
 	'post.stickied'             => 'Przypięty',
 	'post.locked'               => 'Zablokowany',
+	'post.expires'              => 'Ten wątek jest stary, nie będzie już podbijany i zostanie usunięty około :time.',
+	'post.expired'              => 'Ten wątek wygasł, zostanie usunięty przy następnym poście na tej tablicy.',
+	'post.bump_limit'           => 'Ten wątek osiągnął limit podbić (:count) i nie będzie już podbijany.',
 
 	// Delete form
 	'delete.title'              => 'Usuń post',
 	'delete.password'           => 'Hasło',
 	'delete.submit'             => 'Usuń',
+	'delete.file_only'          => 'Tylko plik',
 
 	// Report form
 	'report.notice'             => 'UWAGA',
@@ -69,6 +76,12 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Szukaj wątków',
+	'catalog.sort.bump'         => 'Kolejność podbić',
+	'catalog.sort.new'          => 'Najnowsze',
+	'catalog.sort.old'          => 'Najstarsze',
+	'catalog.sort.many'         => 'Najwięcej odpowiedzi',
+	'catalog.sort.few'          => 'Najmniej odpowiedzi',
+	'catalog.sort.speed'        => 'Najszybsze',
 
 	// Search plugin
 	'search.title'              => 'Wyszukiwanie',
@@ -83,6 +96,11 @@ return [
 	'search.timeout'            => 'Wyszukiwanie trwało zbyt długo, spróbuj bardziej szczegółowych słów',
 	'search.thread'             => 'Wątek',
 	'search.truncated'          => 'Post skrócony. Kliknij tutaj, aby zobaczyć cały post.',
+
+	// Sodane plugin
+	'sodane.title'              => 'Zgadzam się z tym postem',
+	'sodane.count'              => 'Zgadzam się x:count',
+	'catalog.sort.sodane'       => 'Najwięcej poparcia',
 
 	// Home page
 	'home.boards'               => 'Tablice',
@@ -176,6 +194,7 @@ return [
 	'manage.filter_enabled'     => 'Włączony',
 	'manage.toggle_lock'        => 'Zablokuj/odblokuj (wątek)',
 	'manage.toggle_sticky'      => 'Przypnij/odepnij (wątek)',
+	'manage.toggle_expire'      => 'Oznacz/odznacz do usunięcia (wątek)',
 	'manage.move_thread'        => 'Przenieś (wątek)',
 	'manage.management_iface'   => 'Panel zarządzania',
 	'manage.approve_report'     => 'Zatwierdź (zgłoszenie)',
@@ -367,6 +386,12 @@ return [
 	// Error page
 	'error.title'               => 'Błąd',
 	'error.fallback'            => 'coś poszło nie tak...',
+
+	// Durations
+	'time.days'                 => ':count dni',
+	'time.hours'                => ':count godz.',
+	'time.minutes'              => ':count min',
+	'time.seconds'              => ':count s',
 
 	// File info
 	'file.file'                 => 'Plik:',

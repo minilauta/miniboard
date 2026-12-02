@@ -38,6 +38,9 @@ return [
 	'form.max_filesize'         => 'Maximális fájlméret: :size.',
 	'form.thumb_info'           => 'A :size-nál nagyobb képek kicsinyítve lesznek.',
 	'form.kaomoji-toggle'       => 'Kaomoji',
+	'form.retention'            => 'Ez a fórum :count témát tart meg, a régebbi témák törlésre lesznek jelölve, és :duration múlva törlődnek.',
+	'form.retention_now'        => 'Ez a fórum :count témát tart meg, a régebbi témák törlődnek.',
+	'form.bump_limit'           => ':count válasz után a témák már nem kerülnek előre.',
 
 	// Thread / Posts
 	'post.posting_mode'         => 'Hozzászólás mód:',
@@ -48,11 +51,15 @@ return [
 	'post.pinned'               => 'Kitűzve',
 	'post.stickied'             => 'Kitűzve',
 	'post.locked'               => 'Zárolva',
+	'post.expires'              => 'Ez a téma régi, már nem kerül előre, és :time körül törlődik.',
+	'post.expired'              => 'Ez a téma lejárt, a fórum következő hozzászólásakor törlődik.',
+	'post.bump_limit'           => 'Ez a téma elérte a :count válaszos korlátot, és már nem kerül előre.',
 
 	// Delete form
 	'delete.title'              => 'Hozzászólás törlése',
 	'delete.password'           => 'Jelszó',
 	'delete.submit'             => 'Törlés',
+	'delete.file_only'          => 'Csak a fájlt',
 
 	// Report form
 	'report.notice'             => 'FIGYELEM',
@@ -69,6 +76,12 @@ return [
 
 	// Catalog search
 	'catalog.search'			=> 'Témák keresése',
+	'catalog.sort.bump'         => 'Aktivitás szerint',
+	'catalog.sort.new'          => 'Legújabb',
+	'catalog.sort.old'          => 'Legrégebbi',
+	'catalog.sort.many'         => 'Legtöbb válasz',
+	'catalog.sort.few'          => 'Legkevesebb válasz',
+	'catalog.sort.speed'        => 'Leggyorsabb',
 
 	// Search plugin
 	'search.title'              => 'Keresés',
@@ -83,6 +96,11 @@ return [
 	'search.timeout'            => 'A keresés túl sokáig tartott, próbálj pontosabb kifejezéseket',
 	'search.thread'             => 'Téma',
 	'search.truncated'          => 'Hozzászólás rövidítve. Kattints ide a teljes hozzászólás megtekintéséhez.',
+
+	// Sodane plugin
+	'sodane.title'              => 'Egyetértek ezzel a hozzászólással',
+	'sodane.count'              => 'Egyetértek x:count',
+	'catalog.sort.sodane'       => 'Legtöbb egyetértés',
 
 	// Home page
 	'home.boards'               => 'Fórumok',
@@ -176,6 +194,7 @@ return [
 	'manage.filter_enabled'     => 'Engedélyezve',
 	'manage.toggle_lock'        => 'Zárolás/feloldás (téma)',
 	'manage.toggle_sticky'      => 'Kitűzés/levétel (téma)',
+	'manage.toggle_expire'      => 'Törlésre jelölés/visszavonás (téma)',
 	'manage.move_thread'        => 'Áthelyezés (téma)',
 	'manage.management_iface'   => 'Kezelőfelület',
 	'manage.approve_report'     => 'Jóváhagyás (jelentés)',
@@ -367,6 +386,12 @@ return [
 	// Error page
 	'error.title'               => 'Hiba',
 	'error.fallback'            => 'valami hiba történt...',
+
+	// Durations
+	'time.days'                 => ':count nap',
+	'time.hours'                => ':count óra',
+	'time.minutes'              => ':count perc',
+	'time.seconds'              => ':count mp',
 
 	// File info
 	'file.file'                 => 'Fájl:',

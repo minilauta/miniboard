@@ -496,6 +496,33 @@ class ManageModule implements core\Module
 			http_response_code(303);
 		}
 
+		$router->add_route(HTTP_POST, '/manage/toggle_expire', function ($vars) {
+			if (!funcs_common_is_logged_in()) {
+				throw new \AppException('index', 'route', 'access denied', SC_UNAUTHORIZED);
+			}
+
+			return handle_manage_toggleexpireform($vars);
+		});
+
+		function handle_manage_toggleexpireform($vars) {
+			// validate CSRF token
+			funcs_common_validate_csrf($_POST);
+
+			// validate request fields
+			funcs_common_validate_fields($_POST, [
+				'select'   => ['required' => true, 'type' => 'array']
+			]);
+
+			// execute toggle expire
+			$status = funcs_manage_toggle_expire($_POST['select']);
+
+			// set query to return properly
+			$query = funcs_common_mutate_query($_GET, 'status', $status);
+
+			header("Location: /manage/?{$query}");
+			http_response_code(303);
+		}
+
 		$router->add_route(HTTP_POST, '/manage/move_thread', function ($vars) {
 			if (!funcs_common_is_logged_in()) {
 				throw new \AppException('index', 'route', 'access denied', SC_UNAUTHORIZED);
