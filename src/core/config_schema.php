@@ -197,6 +197,9 @@ final class ConfigSchema
 		'css', 'dist', 'icons', 'js', 'plugins', 'src', 'static', 'vendor',
 	];
 
+	/** maximum length of default_subject (HTML escaped), the width of the `posts.subject` column */
+	public const DEFAULT_SUBJECT_MAX_CHARS = 75;
+
 	/** maximum size of custom_css and custom_js, the size of the `config.value` TEXT column */
 	public const CUSTOM_CODE_MAX_BYTES = 65535;
 
@@ -404,7 +407,11 @@ final class ConfigSchema
 			new ConfigKey('truncate', $i, $t_int, 15, legacy: 'MB_BOARDS', validator: $min(0),
 				description: 'Line breaks after which long messages are truncated on board pages'),
 			new ConfigKey('anonymous', $i, $t_string, 'Anonymous', legacy: 'MB_BOARDS',
-				description: 'Name of posters without a name'),
+				description: 'Name of posts without a name and a tripcode, stored in the posts'),
+			new ConfigKey('default_subject', $i, $t_string, '', validator: fn(string $v) => self::validate_default_subject($v),
+				description: 'Subject of posts without a subject, e.g. "Untitled" (plain text), empty = none'),
+			new ConfigKey('default_message', $i, $t_string, '', validator: $max_bytes(1024),
+				description: 'Message of posts without a message, e.g. file-only posts (plain text, formatted like a message), empty = none'),
 			new ConfigKey('hashid_salt', $i, $t_string, null, nullable: true, secret: true, legacy: 'MB_BOARDS',
 				description: 'crypt() salt of poster IDs (e.g. CRYPT_EXT_DES _J9..salt), shorter than 2 characters = no poster IDs'),
 			new ConfigKey('max_threads', $i, $t_int, 100, legacy: 'MB_BOARDS', validator: $min(0),
@@ -462,6 +469,13 @@ final class ConfigSchema
 			new ConfigKey('custom_js', $i, $t_string, '', validator: $max_bytes(self::CUSTOM_CODE_MAX_BYTES), multiline: true,
 				description: 'Custom JavaScript, added to every page after the scripts in <head> (not to /manage/), a board value replaces the site-wide value on the pages of the board'),
 		];
+	}
+
+	private static function validate_default_subject(string $value): ?string
+	{
+		// NOTE: stored escaped in posts.subject, a varchar(75)
+		$escaped = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
+		return mb_strlen($escaped, 'UTF-8') <= self::DEFAULT_SUBJECT_MAX_CHARS ? null : 'must be at most ' . self::DEFAULT_SUBJECT_MAX_CHARS . ' characters (HTML escaped)';
 	}
 
 	private static function validate_name_list(array $value, bool $allow_empty): ?string

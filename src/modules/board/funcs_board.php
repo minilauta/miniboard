@@ -87,6 +87,36 @@ function funcs_board_is_capcode_post(array $board_cfg, array $input): bool {
 }
 
 /**
+ * Returns the name of a post, or the default name of the board (anonymous) if the post has no name and no tripcode.
+ */
+function funcs_board_default_name(array $board_cfg, ?string $name, ?string $tripcode = null): string {
+  $name = (string) $name;
+  $default = (string) ($board_cfg['anonymous'] ?? '');
+
+  return trim($name) === '' && ($tripcode ?? '') === '' && $default !== '' ? $default : $name;
+}
+
+/**
+ * Returns the subject of a post, or the default subject of the board (default_subject) if the subject is empty.
+ */
+function funcs_board_default_subject(array $board_cfg, ?string $subject): string {
+  $subject = (string) $subject;
+  $default = (string) ($board_cfg['default_subject'] ?? '');
+
+  return trim($subject) === '' && $default !== '' ? $default : $subject;
+}
+
+/**
+ * Returns the message of a post, or the default message of the board (default_message) if the message is empty.
+ */
+function funcs_board_default_message(array $board_cfg, ?string $message): string {
+  $message = (string) $message;
+  $default = (string) ($board_cfg['default_message'] ?? '');
+
+  return trim($message) === '' && $default !== '' ? $default : $message;
+}
+
+/**
  * Creates a new post object.
  */
 function funcs_board_create_post(string $ip, ?string $country, array $board_cfg, ?int $parent_id, ?string $salt, ?array $file_info, array $file, array $input): array {
@@ -95,18 +125,22 @@ function funcs_board_create_post(string $ip, ?string $country, array $board_cfg,
     $file['file_original'] = substr(str_shuffle('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 1, 8) . '.' . $file_info['ext'];
   }
 
+  // use the default subject and message of the board if empty
+  $input['subject'] = funcs_board_default_subject($board_cfg, $input['subject']);
+  $input['message'] = funcs_board_default_message($board_cfg, $input['message']);
+
   // render message
   $message = funcs_board_render_message($board_cfg['id'], $parent_id, $input['message'], $board_cfg['truncate']);
 
   // parse name, additionally handle trip and secure trip
-  $name_trip = [$board_cfg['anonymous'], null];
-  if (strlen($input['name']) > 0) {
-    $name_trip = funcs_common_generate_tripcode($input['name'], $board_cfg['tripcode_salt']);
-    $name_trip[0] = funcs_common_clean_field($name_trip[0]);
-    if ($name_trip[1] != null) {
-      $name_trip[1] = funcs_common_clean_field($name_trip[1]);
-    }
+  $name_trip = funcs_common_generate_tripcode($input['name'], $board_cfg['tripcode_salt']);
+  $name_trip[0] = funcs_common_clean_field($name_trip[0]);
+  if ($name_trip[1] != null) {
+    $name_trip[1] = funcs_common_clean_field($name_trip[1]);
   }
+
+  // use the default name of the board if the post has no name and no tripcode
+  $name_trip[0] = funcs_board_default_name($board_cfg, $name_trip[0], $name_trip[1]);
 
   $email = funcs_common_clean_field($input['email']);
   $timestamp = time();
@@ -221,14 +255,37 @@ function funcs_board_render_nameblock(string $name, ?string $tripcode, ?string $
 }
 
 /**
+ * Renders a Shift_JIS art block ([aa]...[/aa]) of an escaped message, its text is shown as typed.
+ */
+function funcs_board_render_aa(string $block): string {
+  // strip the tags, and the line breaks right after [aa] and right before [/aa]
+  $text = str_replace(["\r\n", "\r"], "\n", substr($block, strlen('[aa]'), -strlen('[/aa]')));
+  $text = preg_replace('/\A\n|\n\z/', '', $text);
+
+  return '<pre class="aa" lang="ja">' . $text . '</pre>';
+}
+
+/**
  * Renders the message_rendered and message_truncated -props of a post object.
  */
 function funcs_board_render_message(string $board_id, ?int $parent_id, string $input, int $truncate): array {
   // escape message HTML entities
   $message = funcs_common_clean_field($input);
 
-  // break long words
-  $message = funcs_common_break_long_words($message, max_len: 256);
+  // set aside Shift_JIS art blocks to be inserted as typed, and break long words of the rest
+  // NOTE: a placeholder starts with '<', which is escaped in the message, so it cannot be typed in a message
+  $aa_blocks = [];
+  $parts = preg_split('/(\[aa\].*?\[\/aa\])/is', $message, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$message];
+  $message = '';
+  foreach ($parts as $i => $part) {
+    if ($i % 2 === 0) {
+      $message .= funcs_common_break_long_words($part, max_len: 256);
+    } else {
+      $placeholder = '<aa:' . count($aa_blocks) . '>';
+      $aa_blocks[$placeholder] = $part;
+      $message .= $placeholder;
+    }
+  }
 
   // preprocess message reference links (same board)
   $message = preg_replace_callback('/(&gt;&gt;)([0-9]{1,16})/m', function ($matches) use ($board_id, $parent_id) {
@@ -290,10 +347,13 @@ function funcs_board_render_message(string $board_id, ?int $parent_id, string $i
   // convert message line endings
   $message = nl2br($message, false);
 
-  // strip HTML tags inside <pre></pre>
-  $message = preg_replace_callback('/\<pre\>(.*?)\<\/pre\>/ms', function ($matches) {
-    return '<pre>' . strip_tags($matches[1]) . '</pre>';
+  // strip HTML tags inside <pre></pre>, a Shift_JIS art block inside a code block is shown as typed
+  $message = preg_replace_callback('/\<pre\>(.*?)\<\/pre\>/ms', function ($matches) use ($aa_blocks) {
+    return '<pre>' . strip_tags(strtr($matches[1], $aa_blocks)) . '</pre>';
   }, $message);
+
+  // insert Shift_JIS art blocks
+  $message = strtr($message, array_map('funcs_board_render_aa', $aa_blocks));
 
   // get truncated message
   $message_truncated = $message;

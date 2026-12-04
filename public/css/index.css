@@ -272,6 +272,26 @@ div.post-message .spoiler:hover {
   border: 1px dashed;
 }
 
+/* saitamaar default for Shift_JIS art */
+@font-face {
+  font-family: "Saitamaar Web";
+  src: url("/vendor/saitamaar/Saitamaar-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+
+.post-message pre.aa {
+  font-family: "MS PGothic", "ＭＳ Ｐゴシック", "Saitamaar", "Textar", "IPAMonaPGothic", "Mona", "monapo", "Saitamaar Web", sans-serif;
+  font-size: 16px;
+  line-height: 16px;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  max-height: none;
+  padding: 0px;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
 .post-message .banned {
   font-weight: bold;
 }

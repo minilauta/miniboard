@@ -44,7 +44,8 @@ defined('REGEX_MATCH_UNICODE_ICONS') || define('REGEX_MATCH_UNICODE_ICONS', "/["
   ."\x{1F600}-\x{1F64F}"  // emoticons
   ."\x{1F680}-\x{1F6FF}"  // transport and map symbols
   ."\x{1F900}-\x{1F9FF}"  // supplemental symbols and pictographs
-  ."\x{2600}-\x{26FF}"    // miscellaneous symbols
+  ."\x{2600}-\x{2604}\x{2607}-\x{263F}\x{2641}\x{2643}-\x{2669}\x{266B}\x{266C}\x{266E}\x{2670}-\x{26FF}"
+                          // miscellaneous symbols, except ★☆♀♂♪♭♯ (used in kaomoji and shift_jis art)
   ."\x{2700}-\x{27BF}"    // dingbats
   ."]/um"
 );

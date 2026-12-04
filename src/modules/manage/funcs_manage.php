@@ -147,7 +147,7 @@ function funcs_manage_rebuild(array $params): string {
   $warnings = [];
   foreach ($posts as &$post) {
     // process fields
-    $name = $post['name'] !== '' ? $post['name'] : $board_cfg['anonymous'];
+    $name = funcs_board_default_name($board_cfg, $post['name'], $post['tripcode']);
     $email = $post['email'];
     $message = $post['message'];
     
@@ -158,6 +158,9 @@ function funcs_manage_rebuild(array $params): string {
       $message = strip_tags($message);
       $message = htmlspecialchars_decode($message, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401);
     }
+
+    // render an empty message as the default message of the board, like an empty name
+    $message = funcs_board_default_message($board_cfg, $message);
 
     // re-generate hashed ID
     $hashid = null;
@@ -583,6 +586,10 @@ function funcs_manage_edit_post(array $input): string {
   // get board config
   $board_cfg = funcs_common_get_board_cfg($input['board_id']);
 
+  // use the default subject and message of the board if empty, like the default name
+  $input['subject'] = funcs_board_default_subject($board_cfg, $input['subject']);
+  $input['message'] = funcs_board_default_message($board_cfg, $input['message']);
+
   // render message
   $message = funcs_board_render_message($input['board_id'], $post['parent_id'], $input['message'], $board_cfg['truncate']);
   if (empty($input['silent'])) {
@@ -610,7 +617,7 @@ function funcs_manage_edit_post(array $input): string {
   }
 
   // clean name, use board default if empty
-  $name = strlen($input['name']) > 0 ? funcs_common_clean_field($input['name']) : $board_cfg['anonymous'];
+  $name = funcs_board_default_name($board_cfg, funcs_common_clean_field($input['name']), $post['tripcode']);
   $email = funcs_common_clean_field($input['email']);
 
   // render nameblock
@@ -701,7 +708,7 @@ function funcs_manage_move_thread(string $src_board_id, int $thread_id, string $
       $new_parent_id = ($post['parent_id'] === null) ? null : $new_op_id;
 
       // re-render message for destination board context
-      $message = funcs_board_render_message($dst_board_id, $new_parent_id, $post['message'], $dst_cfg['truncate']);
+      $message = funcs_board_render_message($dst_board_id, $new_parent_id, funcs_board_default_message($dst_cfg, $post['message']), $dst_cfg['truncate']);
 
       // re-generate hashid with destination board's salt
       $hashid = null;
@@ -716,7 +723,7 @@ function funcs_manage_move_thread(string $src_board_id, int $thread_id, string $
       }
 
       // re-render nameblock
-      $name = $post['name'] !== '' ? $post['name'] : $dst_cfg['anonymous'];
+      $name = funcs_board_default_name($dst_cfg, $post['name'], $post['tripcode']);
       $nameblock = funcs_board_render_nameblock($name, $post['tripcode'], $post['email'], $hashid, $country_nb, $post['role'], $post['timestamp']);
 
       // re-render file
@@ -849,7 +856,8 @@ function funcs_manage_create_system_post(string $board_id, int $parent_id, strin
 
   $post_id = generate_post_auto_increment($board_id);
   $timestamp = time();
-  $name = $board_cfg['anonymous'];
+  $name = funcs_board_default_name($board_cfg, null);
+  $subject = funcs_board_default_subject($board_cfg, null);
   $nameblock = funcs_board_render_nameblock($name, null, null, null, null, MB_ROLE_SYSTEM, $timestamp);
   $message_rendered = funcs_board_render_message($board_id, $parent_id, $message, $board_cfg['truncate']);
 
@@ -864,7 +872,7 @@ function funcs_manage_create_system_post(string $board_id, int $parent_id, strin
     'tripcode'            => null,
     'nameblock'           => $nameblock,
     'email'               => null,
-    'subject'             => null,
+    'subject'             => $subject !== '' ? funcs_common_clean_field($subject) : null,
     'message'             => $message,
     'message_rendered'    => $message_rendered['rendered'],
     'message_truncated'   => $message_rendered['truncated'],

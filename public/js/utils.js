@@ -81,6 +81,20 @@ function loadScript(src) {
   });
 }
 
+/**
+ * Returns a random password of letters and digits, e.g. the delete password of a post made without a password.
+ * NOTE: letters and digits only, the password is stored in a cookie, see storage.get_cookie().
+ * @param {number} length
+ * @returns {string}
+ */
+function randomPassword(length = 16) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(length);
+  window.crypto.getRandomValues(bytes);
+
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+}
+
 const utils = {
   toHex,
   removeTrailingSlash,
@@ -88,6 +102,7 @@ const utils = {
   encodeBinaryForm,
   locationHashClear,
   loadScript,
+  randomPassword,
 };
 
 export default utils;

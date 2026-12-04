@@ -1923,6 +1923,16 @@ function init_postform_features(target_id_prefix) {
   let postform_pass = post_form.querySelector(`#${target_id_prefix}form-post-password`);
   let deleteform_pass = document.getElementById('deleteform-password');
 
+  let cookie_pass_expires = new Date();
+  cookie_pass_expires.setFullYear(cookie_pass_expires.getFullYear() + 10);
+  const save_password = (password) => {
+    storage.set_cookie('password', password, 'Strict', cookie_pass_expires);
+
+    if (deleteform_pass != null) {
+      deleteform_pass.value = password;
+    }
+  };
+
   if (postform_pass != null) {
     if (cookie_pass != null) {
       postform_pass.value = cookie_pass;
@@ -1931,14 +1941,18 @@ function init_postform_features(target_id_prefix) {
       }
     }
 
-    let cookie_pass_expires = new Date();
-    cookie_pass_expires.setFullYear(cookie_pass_expires.getFullYear() + 10);
     postform_pass.addEventListener('input', function(event) {
-      storage.set_cookie('password', event.target.value, 'Strict', cookie_pass_expires);
-      
-      if (deleteform_pass != null) {
-        deleteform_pass.value = event.target.value;
-      }
+      save_password(event.target.value);
+    });
+  }
+
+  // remember the name of the poster (with the tripcode password)
+  let postform_name = post_form.querySelector('input[name="name"]');
+  if (postform_name != null) {
+    postform_name.value = storage.get_lsvar('form_name', postform_name.value);
+
+    postform_name.addEventListener('input', function(event) {
+      storage.set_lsvar('form_name', event.target.value);
     });
   }
 
@@ -1948,6 +1962,23 @@ function init_postform_features(target_id_prefix) {
     
     post_form.addEventListener('submit', (event) => {
       event.preventDefault();
+
+      if (postform_pass != null && postform_pass.value.length === 0) {
+        let password = storage.get_cookie('password');
+        if (password == null || password.length === 0) {
+          try {
+            password = utils.randomPassword();
+          } catch (error) {
+            console.error('failed to generate a random password, posting without a password:', error);
+            password = null;
+          }
+        }
+
+        if (password != null) {
+          postform_pass.value = password;
+          save_password(password);
+        }
+      }
       
       submit_btn.disabled = true;
       fetch(post_form.action, {
