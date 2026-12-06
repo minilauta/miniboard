@@ -1,10 +1,17 @@
-import fx from './fx';
+import fx from '../fx';
+import storage from '../../../storage';
+import minimania_renderer_arrows from './renderer/minimania_renderer_arrows';
+import minimania_renderer_chunithm from './renderer/minimania_renderer_chunithm';
 
 const ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display: block"><path d="M1 8l4-4v8zM15 8l-4-4v8zM8 1l4 4H4zM8 15l-4-4h8z"/></svg>';
 const KEY_CODES = { ArrowLeft: 0, KeyZ: 0, ArrowDown: 1, KeyX: 1, ArrowUp: 2, Comma: 2, ArrowRight: 3, Period: 3 };
 const KEYS = { ArrowLeft: 0, Left: 0, z: 0, Z: 0, ArrowDown: 1, Down: 1, x: 1, X: 1, ArrowUp: 2, Up: 2, ',': 2, ArrowRight: 3, Right: 3, '.': 3 };
 const DIFFICULTY_KEYS = '123456789';
-const CLAP_KEYS = ['c', 'C'];
+const SOUND_KEYS = ['c', 'C'];
+const RENDERER_KEYS = ['r', 'R'];
+// NOTE: the first renderer is the default one
+const RENDERERS = [minimania_renderer_arrows, minimania_renderer_chunithm];
+const RENDERER_STORAGE_KEY = 'minimania_renderer';
 // NOTE: indices of the OPENMPT_MODULE_COMMAND_* values of a pattern cell
 const COMMAND_NOTE = 0;
 const COMMAND_INSTRUMENT = 1;
@@ -24,6 +31,7 @@ const ORDER_END = 255;
 
 const LANES = 4;
 const ROWS_PER_BEAT = 4;
+const BEATS_PER_MEASURE = 4;
 const DIFFICULTIES = [
   { name: 'EASY', notes: [1, 0, 0], gap: 0.4, rate: 1.5, burst: 2, jump_grid: 0, scroll: 1.8 },
   { name: 'NORMAL', notes: [1, 2, 0], gap: 0.2, rate: 3, burst: 3, jump_grid: 32, scroll: 1.5 },
@@ -36,13 +44,14 @@ const GAP_TOLERANCE = 0.01;
 const JUMP_NOTES = 3;
 // NOTE: two steps on the same lane need to be at least this many seconds apart
 const JACK_GAP = 0.75;
+// NOTE: the renderers know the judgments by their names
 const JUDGMENTS = [
-  { name: 'PERFECT', window: 0.045, points: 3, combo: true, colors: [0xffffff, 0xffffff, 0x6abfc6, 0x6abfc6, 0x887ecb], fill: [0xffffff, 0x6abfc6, 0x887ecb] },
-  { name: 'GREAT', window: 0.09, points: 2, combo: true, colors: [0xffffff, 0x9ae29b, 0x9ae29b, 0x5cab5e], fill: [0xffffff, 0x9ae29b, 0x5cab5e] },
-  { name: 'GOOD', window: 0.135, points: 1, combo: true, colors: [0xffffff, 0xc9d487, 0xc9d487, 0xa1683c], fill: [0xffffff, 0xc9d487, 0xa1683c] },
-  { name: 'BAD', window: 0.18, points: 0, combo: false, colors: [0xadadad, 0x898989, 0x898989, 0x626262], fill: [0xadadad, 0x898989, 0x626262] },
+  { name: 'PERFECT', window: 0.045, points: 3, combo: true, miss: false },
+  { name: 'GREAT', window: 0.09, points: 2, combo: true, miss: false },
+  { name: 'GOOD', window: 0.135, points: 1, combo: true, miss: false },
+  { name: 'BAD', window: 0.18, points: 0, combo: false, miss: false },
 ];
-const MISS = { name: 'MISS', points: 0, combo: false, colors: [0xcb7e75, 0x9f4e44, 0x9f4e44, 0x6d5412] };
+const MISS = { name: 'MISS', points: 0, combo: false, miss: true };
 const MISS_WINDOW = JUDGMENTS[JUDGMENTS.length - 1].window;
 const MAX_POINTS = JUDGMENTS[0].points;
 
@@ -61,147 +70,12 @@ const KEEP_PAST = 1;
 const MAX_ROWS = 4096;
 const CLOCK_SNAP = 0.05;
 const CLOCK_SMOOTHING = 0.05;
-const CLAP_LOOKAHEAD = 0.1;
-const CLAP_TOLERANCE = 0.01;
-const CLAP_LATE = 0.03;
-const CLAP_VOLUME = 0.5;
-const CLAP_LENGTH = 0.14;
-const CLAP_BURSTS = 3;
-const CLAP_BURST_GAP = 0.005;
-const CLAP_BURST_DECAY = 0.002;
-const CLAP_TAIL_DECAY = 0.022;
-const CLAP_FADE = 0.01;
-const CLAP_FREQUENCY = 1300;
-const CLAP_Q = 1.2;
+// NOTE: the note sounds of the renderers are scheduled this far ahead
+const SOUND_LOOKAHEAD = 0.1;
+const SOUND_TOLERANCE = 0.01;
+const SOUND_LATE = 0.03;
 
-const LANE_SIZE = 0.12;
-const FIELD_WIDTH = 0.9;
-const ARROW_PADDING = 2;
-const ARROW_SIZE_MIN = 6;
-const RECEPTOR_Y = 0.08;
-const JUDGMENT_Y = 0.42;
-const FONT_LARGE = 1 / 12;
-const FONT_SMALL = 1 / 20;
-const FONT_MIN = 8;
-const COMBO_MIN = 4;
-const READY_TIME = 1.5;
-const JUDGMENT_TIME = 0.6;
-const JUDGMENT_BOUNCE = 0.08;
-const FLASH_TIME = 0.15;
-const FLASH_SPREAD = 0.3;
 const MESSAGE_TIME = 1;
-
-const NOTE_OUTLINE = 0x000000;
-const NOTE_FILLS = [
-  [0xcb7e75, 0x9f4e44, 0x6d5412], // quarter notes, red
-  [0x6abfc6, 0x887ecb, 0x50459b], // eighth notes, blue
-  [0xffffff, 0xc9d487, 0xa1683c], // sixteenth notes, yellow
-];
-const MISSED_FILL = [0x898989, 0x626262, 0x626262];
-const RECEPTOR_IDLE = 0x626262;
-const RECEPTOR_BEAT = 0xadadad;
-const RECEPTOR_PRESSED = 0xffffff;
-const RECEPTOR_PRESSED_FILL = [0x898989, 0x626262, 0x626262];
-const RECEPTOR_FLASH = 0xffffff;
-const HUD_COLORS = [0xffffff, 0xffffff, 0xc9d487, 0xc9d487, 0xcb7e75];
-
-// returns the pixels of an arrow for each lane as [x, y, kind, band, ...],
-// kind is 1 for the outline and 2 for the fill, band splits the fill in three from top to bottom
-function arrow_sprites(size) {
-  const up = new Uint8Array(size * size);
-  const center = (size - 1) / 2;
-  const head = Math.max(2, Math.round(size * 0.55));
-  const shaft = size * 0.2;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = Math.abs(x - center);
-      up[y * size + x] = (y < head ? dx <= (y + 1.5) / head * size / 2 - 0.5 : dx <= shaft) ? 1 : 0;
-    }
-  }
-
-  const inside = (x, y) => x >= 0 && x < size && y >= 0 && y < size && up[y * size + x] === 1;
-  // NOTE: maps the pixels of the up arrow to the other directions
-  const transforms = [
-    (x, y) => [y, x],
-    (x, y) => [x, size - 1 - y],
-    (x, y) => [x, y],
-    (x, y) => [size - 1 - y, x],
-  ];
-
-  return transforms.map((transform) => {
-    const sprite = [];
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        if (!inside(x, y)) {
-          continue;
-        }
-        const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
-        const p = transform(x, y);
-        sprite.push(p[0], p[1], edge ? 1 : 2, Math.min(2, Math.floor(p[1] * 3 / size)));
-      }
-    }
-    return sprite;
-  });
-}
-
-// NOTE: fill is null for a hollow arrow
-function draw_sprite(surface, sprite, x, y, outline, fill) {
-  for (let i = 0; i < sprite.length; i += 4) {
-    const c = sprite[i + 2] === 1 ? outline : fill != null ? fill[sprite[i + 3]] : -1;
-    if (c >= 0) {
-      surface.pixel(x + sprite[i], y + sprite[i + 1], c);
-    }
-  }
-}
-
-function draw_ring(surface, cx, cy, r, c) {
-  surface.rect(cx - r, cy - r, r * 2 + 1, 1, c);
-  surface.rect(cx - r, cy + r, r * 2 + 1, 1, c);
-  surface.rect(cx - r, cy - r, 1, r * 2 + 1, c);
-  surface.rect(cx + r, cy - r, 1, r * 2 + 1, c);
-}
-
-function clap_buffer(context) {
-  const rate = context.sampleRate;
-  const length = Math.round(rate * CLAP_LENGTH);
-  const buffer = context.createBuffer(1, length, rate);
-  const data = buffer.getChannelData(0);
-
-  // NOTE: a biquad band-pass filter with a peak gain of 0 dB, from the audio eq cookbook
-  const w = 2 * Math.PI * CLAP_FREQUENCY / rate;
-  const alpha = Math.sin(w) / (2 * CLAP_Q);
-  const b0 = alpha / (1 + alpha);
-  const a1 = -2 * Math.cos(w) / (1 + alpha);
-  const a2 = (1 - alpha) / (1 + alpha);
-  let x1 = 0;
-  let x2 = 0;
-  let y1 = 0;
-  let y2 = 0;
-
-  // NOTE: the last burst decays into the tail
-  const tail = (CLAP_BURSTS - 1) * CLAP_BURST_GAP;
-  let peak = 0;
-  for (let i = 0; i < length; i++) {
-    const t = i / rate;
-    const burst = Math.floor(t / CLAP_BURST_GAP);
-    const envelope = burst < CLAP_BURSTS - 1 ? Math.exp(-(t - burst * CLAP_BURST_GAP) / CLAP_BURST_DECAY) : Math.exp(-(t - tail) / CLAP_TAIL_DECAY);
-    const fade = Math.min(1, (CLAP_LENGTH - t) / CLAP_FADE);
-    const x = (Math.random() * 2 - 1) * envelope * fade;
-    const y = b0 * (x - x2) - a1 * y1 - a2 * y2;
-    x2 = x1;
-    x1 = x;
-    y2 = y1;
-    y1 = y;
-    data[i] = y;
-    peak = Math.max(peak, Math.abs(y));
-  }
-
-  // NOTE: normalize loudness
-  for (let i = 0; i < length && peak > 0; i++) {
-    data[i] *= CLAP_VOLUME / peak;
-  }
-  return buffer;
-}
 
 function same_position(a, b) {
   return a.order === b.order && a.pattern === b.pattern && a.row === b.row;
@@ -217,8 +91,17 @@ function key_lane(event) {
   return null;
 }
 
+function find_renderer(name) {
+  for (let i = 0; i < RENDERERS.length; i++) {
+    if (RENDERERS[i].name === name) {
+      return i;
+    }
+  }
+  return 0;
+}
+
 // NOTE: the game is played with the keyboard or by touching the lanes, the button cycles through the difficulties
-//       and then quits
+//       and then quits, the game keeps the state and the chosen renderer draws it, see minimania_renderer.js
 function create(host, initial_difficulty) {
   const player = host.player;
   const node = player.currentPlayingNode;
@@ -255,20 +138,43 @@ function create(host, initial_difficulty) {
   let judged = 0;
   let last_judgment = null;
   const pressed = [];
-  const flashes = [];
+  const lane_judgments = [];
   for (let lane = 0; lane < LANES; lane++) {
     pressed.push(false);
-    flashes.push(null);
+    lane_judgments.push(null);
   }
-  let sprites = null;
-  let sprite_size = 0;
 
   const audio = player.context;
-  const clap = clap_buffer(audio);
-  const clap_output = audio.createGain();
-  clap_output.connect(player.gainNode);
-  let clap_enabled = false;
+  const sound_output = audio.createGain();
+  sound_output.connect(player.gainNode);
+  let sound_enabled = false;
   let message = null;
+
+  // NOTE: the renderer also decides the sound that plays on the notes
+  let renderer_index = 0;
+  let renderer = null;
+  let sound = null;
+  const use_renderer = (index) => {
+    const def = RENDERERS[index];
+    const instance = def.create({ lanes: LANES });
+    renderer_index = index;
+    renderer = instance;
+    sound = null;
+    const created = def.sound != null ? def.sound.create(audio) : null;
+    if (created == null || typeof created.then !== 'function') {
+      sound = created;
+      return;
+    }
+    // NOTE: a loaded sound is used once it is ready, unless the renderer was switched before that
+    created.then((buffer) => {
+      if (renderer === instance) {
+        sound = buffer;
+      }
+    }, (error) => {
+      console.error('minimania: failed to load the sound of ' + def.name + ':', error);
+    });
+  };
+  use_renderer(find_renderer(storage.get_lsvar(RENDERER_STORAGE_KEY, RENDERERS[0].name)));
 
   // NOTE: the audio time that is being heard, in the time base of the player's positions
   const sync_clock = () => {
@@ -293,43 +199,46 @@ function create(host, initial_difficulty) {
     now = perf / 1000 + clock_offset;
   };
 
-  const cancel_clap = (row) => {
-    if (row.clap != null && row.clap.time > audio.currentTime) {
-      row.clap.source.stop();
-      row.clap = null;
+  const cancel_sound = (row) => {
+    if (row.sound != null && row.sound.time > audio.currentTime) {
+      row.sound.source.stop();
+      row.sound = null;
     }
   };
 
-  const cancel_claps = (from) => {
+  const cancel_sounds = (from) => {
     for (let i = from; i < rows.length; i++) {
-      cancel_clap(rows[i]);
+      cancel_sound(rows[i]);
     }
   };
 
-  const schedule_claps = () => {
+  const schedule_sounds = () => {
+    if (sound == null) {
+      return;
+    }
     const current = audio.currentTime;
     for (const note of notes) {
       const row = note.row;
-      if (row.time > current + CLAP_LOOKAHEAD) {
+      if (row.time > current + SOUND_LOOKAHEAD) {
         break;
       }
-      if (row.clap != null && Math.abs(row.clap.time - row.time) > CLAP_TOLERANCE) {
-        cancel_clap(row);
+      if (row.sound != null && Math.abs(row.sound.time - row.time) > SOUND_TOLERANCE) {
+        cancel_sound(row);
       }
-      if (row.clap != null || row.time < current - CLAP_LATE) {
+      if (row.sound != null || row.time < current - SOUND_LATE) {
         continue;
       }
       const source = audio.createBufferSource();
-      source.buffer = clap;
-      source.connect(clap_output);
+      source.buffer = sound;
+      source.connect(sound_output);
       const time = Math.max(row.time, current);
       source.start(time);
-      row.clap = { source, time };
+      row.sound = { source, time };
     }
   };
 
   const reset_chart = () => {
-    cancel_claps(0);
+    cancel_sounds(0);
     rows = [];
     known = -1;
     notes = [];
@@ -374,7 +283,7 @@ function create(host, initial_difficulty) {
 
   // reads a row, its timing continues from the speed and tempo of the previous row, and places its steps
   const make_row = (position, time, speed, tempo) => {
-    const row = { order: position.order, pattern: position.pattern, row: position.row, time, dropped: false, clap: null };
+    const row = { order: position.order, pattern: position.pattern, row: position.row, time, dropped: false, sound: null };
     const row_notes = [];
     let jump = -1;
     let pattern_break = -1;
@@ -415,7 +324,8 @@ function create(host, initial_difficulty) {
     row.tempo = tempo;
     row.length = (speed * (1 + delay) + fine_delay) * TICK_TEMPO / tempo;
 
-    // NOTE: steps are only placed outside of the screen, so that arrows never pop up in the middle of it
+    // NOTE: steps are only placed outside of the scroll time that the renderers show, so that they never pop up
+    //       in the middle of the screen
     const d = DIFFICULTIES[difficulty];
     const quant = position.row % ROWS_PER_BEAT === 0 ? 0 : position.row % 2 === 0 ? 1 : 2;
     if (d.notes[quant] === 0 || row_notes.length < d.notes[quant] || measurements.length < ROWS_MEASURED || time - now < d.scroll) {
@@ -488,7 +398,7 @@ function create(host, initial_difficulty) {
     if (index >= rows.length) {
       return;
     }
-    cancel_claps(index);
+    cancel_sounds(index);
     for (let i = index; i < rows.length; i++) {
       rows[i].dropped = true;
     }
@@ -541,9 +451,7 @@ function create(host, initial_difficulty) {
     points += judgment.points;
     combo = judgment.combo ? combo + 1 : 0;
     last_judgment = { judgment, time: now };
-    if (judgment !== MISS) {
-      flashes[note.lane] = { judgment, time: now };
-    }
+    lane_judgments[note.lane] = { judgment, time: now };
   };
 
   const shift = (dt) => {
@@ -562,9 +470,9 @@ function create(host, initial_difficulty) {
     if (last_judgment != null) {
       last_judgment.time += dt;
     }
-    for (const flash of flashes) {
-      if (flash != null) {
-        flash.time += dt;
+    for (const lane_judgment of lane_judgments) {
+      if (lane_judgment != null) {
+        lane_judgment.time += dt;
       }
     }
   };
@@ -573,7 +481,7 @@ function create(host, initial_difficulty) {
     if (node.paused) {
       if (paused_at == null && clock_offset != null) {
         paused_at = now;
-        cancel_claps(known + 1);
+        cancel_sounds(known + 1);
       }
       return;
     }
@@ -621,8 +529,8 @@ function create(host, initial_difficulty) {
         judge(note, MISS);
       }
     }
-    if (clap_enabled) {
-      schedule_claps();
+    if (sound_enabled) {
+      schedule_sounds();
     }
     while (notes.length > 0 && notes[0].judgment != null && notes[0].row.time < now - KEEP_PAST) {
       notes.shift();
@@ -637,80 +545,50 @@ function create(host, initial_difficulty) {
     }
   };
 
+  // NOTE: the state is reused between the frames, see minimania_renderer.js for its fields
+  const state = {
+    now: 0,
+    started: null,
+    lanes: LANES,
+    difficulty: '',
+    scroll: 0,
+    notes: [],
+    beats: [],
+    beat: false,
+    pressed,
+    lane_judgments,
+    judgment: null,
+    combo: 0,
+    score: 0,
+    message: null,
+  };
+
   const draw = (surface) => {
-    const w = surface.width;
-    const h = surface.height;
     const d = DIFFICULTIES[difficulty];
-    const lane_width = Math.max(ARROW_SIZE_MIN + ARROW_PADDING * 2, Math.min(Math.round(h * LANE_SIZE), Math.floor(w * FIELD_WIDTH / LANES)));
-    const size = lane_width - ARROW_PADDING * 2;
-    if (size !== sprite_size) {
-      sprites = arrow_sprites(size);
-      sprite_size = size;
-    }
-    const field_x = Math.round((w - lane_width * LANES) / 2);
-    const lane_x = (lane) => field_x + lane * lane_width + ARROW_PADDING;
-    const receptor_y = Math.round(h * RECEPTOR_Y);
-    const speed = (h - receptor_y) / d.scroll;
-    const large = Math.max(FONT_MIN, Math.round(h * FONT_LARGE));
-    const small = Math.max(FONT_MIN, Math.round(h * FONT_SMALL));
-
-    surface.shade(field_x, 0, lane_width * LANES, h);
-
-    // NOTE: the receptors light up on the beats of the playing row
+    // NOTE: the playing row is the latest row that has started to be heard
     let playing = known;
     while (playing > 0 && rows[playing].time > now) {
       playing--;
     }
-    const beat = playing >= 0 && rows[playing].row % ROWS_PER_BEAT === 0;
-    for (let lane = 0; lane < LANES; lane++) {
-      const flash = flashes[lane] != null && now - flashes[lane].time < FLASH_TIME ? flashes[lane] : null;
-      if (flash != null) {
-        draw_sprite(surface, sprites[lane], lane_x(lane), receptor_y, RECEPTOR_FLASH, flash.judgment.fill);
-      } else if (pressed[lane]) {
-        draw_sprite(surface, sprites[lane], lane_x(lane), receptor_y, RECEPTOR_PRESSED, RECEPTOR_PRESSED_FILL);
-      } else {
-        draw_sprite(surface, sprites[lane], lane_x(lane), receptor_y, beat ? RECEPTOR_BEAT : RECEPTOR_IDLE, null);
+    const beats = [];
+    for (const row of rows) {
+      if (row.row % ROWS_PER_BEAT === 0) {
+        beats.push({ time: row.time, measure: row.row % (ROWS_PER_BEAT * BEATS_PER_MEASURE) === 0 });
       }
     }
 
-    for (const note of notes) {
-      if (note.judgment != null && note.judgment !== MISS) {
-        continue;
-      }
-      const y = Math.round(receptor_y + (note.row.time - now) * speed);
-      if (y > -size && y < h) {
-        draw_sprite(surface, sprites[note.lane], lane_x(note.lane), y, NOTE_OUTLINE, note.judgment === MISS ? MISSED_FILL : NOTE_FILLS[note.quant]);
-      }
-    }
-
-    for (let lane = 0; lane < LANES; lane++) {
-      const flash = flashes[lane];
-      if (flash != null && now - flash.time < FLASH_TIME) {
-        const spread = (now - flash.time) / FLASH_TIME * lane_width * FLASH_SPREAD;
-        const center = Math.floor((size - 1) / 2);
-        draw_ring(surface, lane_x(lane) + center, receptor_y + center, Math.round(size / 2 + 1 + spread), flash.judgment.fill[1]);
-      }
-    }
-
-    const center_x = field_x + lane_width * LANES / 2;
-    const judgment_y = Math.round(h * JUDGMENT_Y);
-    if (last_judgment != null && now - last_judgment.time < JUDGMENT_TIME) {
-      const bounce = Math.round(Math.max(0, 1 - (now - last_judgment.time) / JUDGMENT_BOUNCE) * large / 4);
-      surface.text(last_judgment.judgment.name, center_x, judgment_y - bounce, large, last_judgment.judgment.colors, 'center');
-    } else if (now - started < READY_TIME) {
-      surface.text('READY', center_x, judgment_y, large, HUD_COLORS, 'center');
-    }
-    if (combo >= COMBO_MIN) {
-      surface.text(combo + ' COMBO', center_x, judgment_y + surface.text_height(large), small, HUD_COLORS, 'center');
-    }
-
-    const hud_y = h - surface.text_height(small) - 1;
-    const percent = judged > 0 ? points / (judged * MAX_POINTS) * 100 : 0;
-    surface.text(d.name, 2, hud_y, small, HUD_COLORS, 'left');
-    surface.text(percent.toFixed(2) + '%', w - 3, hud_y, small, HUD_COLORS, 'right');
-    if (message != null && performance.now() / 1000 - message.time < MESSAGE_TIME) {
-      surface.text(message.text, center_x, hud_y, small, HUD_COLORS, 'center');
-    }
+    state.now = now;
+    state.started = started;
+    state.difficulty = d.name;
+    state.scroll = d.scroll;
+    state.notes = notes.map((note) => ({ time: note.row.time, lane: note.lane, quant: note.quant, chord: note.row.lanes.length, judgment: note.judgment }));
+    state.beats = beats;
+    state.beat = playing >= 0 && rows[playing].row % ROWS_PER_BEAT === 0;
+    state.judgment = last_judgment;
+    state.combo = combo;
+    state.score = judged > 0 ? points / (judged * MAX_POINTS) * 100 : 0;
+    state.message = message != null && performance.now() / 1000 - message.time < MESSAGE_TIME ? message.text : null;
+    renderer.draw(surface, state);
   };
 
   // NOTE: input_time is the time of the input event in seconds, in the time base of performance.now()
@@ -756,12 +634,27 @@ function create(host, initial_difficulty) {
     started = null;
   };
 
-  const toggle_clap = () => {
-    clap_enabled = !clap_enabled;
-    if (!clap_enabled) {
-      cancel_claps(0);
+  const show_message = (text) => {
+    message = { text, time: performance.now() / 1000 };
+  };
+
+  const toggle_sound = () => {
+    const def = RENDERERS[renderer_index];
+    sound_enabled = !sound_enabled;
+    if (!sound_enabled) {
+      cancel_sounds(0);
     }
-    message = { text: clap_enabled ? 'CLAP ON' : 'CLAP OFF', time: performance.now() / 1000 };
+    show_message((def.sound != null ? def.sound.label : 'SOUND') + (sound_enabled ? ' ON' : ' OFF'));
+  };
+
+  // NOTE: the chosen renderer is remembered for the next game
+  const next_renderer = () => {
+    renderer.destroy();
+    // NOTE: the upcoming sounds of the previous renderer are replaced with the sounds of the next one
+    cancel_sounds(0);
+    use_renderer((renderer_index + 1) % RENDERERS.length);
+    storage.set_lsvar(RENDERER_STORAGE_KEY, RENDERERS[renderer_index].name);
+    show_message(RENDERERS[renderer_index].label);
   };
 
   const render = (surface) => {
@@ -788,9 +681,15 @@ function create(host, initial_difficulty) {
       set_difficulty(index);
       return true;
     }
-    if (CLAP_KEYS.indexOf(event.key) !== -1) {
+    if (SOUND_KEYS.indexOf(event.key) !== -1) {
       if (!event.repeat) {
-        toggle_clap();
+        toggle_sound();
+      }
+      return true;
+    }
+    if (RENDERER_KEYS.indexOf(event.key) !== -1) {
+      if (!event.repeat) {
+        next_renderer();
       }
       return true;
     }
@@ -800,11 +699,11 @@ function create(host, initial_difficulty) {
     return false;
   };
 
-  // NOTE: the canvas is split into a touch area for each lane
+  // NOTE: the renderer splits the canvas into a touch area for each lane
   const pointer_lanes = {};
   const on_pointer = (event, x, y, time) => {
     if (event.type === 'pointerdown') {
-      const lane = Math.max(0, Math.min(LANES - 1, Math.floor(x * LANES)));
+      const lane = Math.max(0, Math.min(LANES - 1, renderer.lane_at(x, y)));
       pointer_lanes[event.pointerId] = lane;
       press(lane, time);
       return true;
@@ -832,7 +731,8 @@ function create(host, initial_difficulty) {
   };
 
   const destroy = () => {
-    clap_output.disconnect();
+    sound_output.disconnect();
+    renderer.destroy();
   };
 
   return { render, on_key, on_pointer, on_blur, on_button, destroy };

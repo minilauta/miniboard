@@ -1,8 +1,8 @@
-import t from './i18n';
-import fx from './fx';
-import fx_plasma from './fx_plasma';
-import fx_dycp from './fx_dycp';
-import fx_minimania from './fx_minimania';
+import t from '../i18n';
+import fx from './fx/fx';
+import fx_plasma from './fx/fx_plasma';
+import fx_dycp from './fx/fx_dycp';
+import fx_minimania from './fx/minimania/fx_minimania';
 
 const COLOR_BACKGROUND = '#000000';
 const COLOR_BEAT_ROW = '#1c1c1c';

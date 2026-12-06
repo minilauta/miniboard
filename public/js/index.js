@@ -3,7 +3,7 @@ import utils from './utils';
 import storage from './storage';
 import ui_window from './ui_window';
 import gallery from './gallery';
-import tracker_view from './tracker_view';
+import tracker_view from './tracker_view/tracker_view';
 import t, { available_languages, current_lang } from './i18n';
 
 // ruffle player
