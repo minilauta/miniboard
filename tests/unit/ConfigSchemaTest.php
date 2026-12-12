@@ -102,6 +102,26 @@ class ConfigSchemaTest extends TestCase
 		$this->assertNull(ConfigSchema::validate_write('global', 'banner_images', []));
 	}
 
+	public function test_rate_limits_are_validated(): void
+	{
+		$this->assertSame(ConfigScope::Global, ConfigSchema::get('rate_limits')->scope);
+		$this->assertNull(ConfigSchema::validate_write('global', 'rate_limits', []));
+		$this->assertNull(ConfigSchema::validate_write('global', 'rate_limits', [
+			'*' => ['limit' => 1, 'window' => 1],
+			'DELETE /:board_id/:post_id' => ['window' => 60, 'limit' => 5],
+		]));
+		$this->assertNotNull(ConfigSchema::validate_write('b', 'rate_limits', []));
+
+		foreach (['GET /manage', 'POST manage/login', 'POST', 'post /manage/login', 'POST /a b', '**', ''] as $rule) {
+			$this->assertNotNull(ConfigSchema::validate_write('global', 'rate_limits', [$rule => ['limit' => 1, 'window' => 1]]), "rule '{$rule}' must be invalid");
+		}
+		$this->assertNotNull(ConfigSchema::validate_write('global', 'rate_limits', [['limit' => 1, 'window' => 1]]));
+
+		foreach ([[], ['limit' => 1], ['limit' => 0, 'window' => 1], ['limit' => 1, 'window' => 0], ['limit' => '1', 'window' => 1], ['limit' => 1, 'window' => 1.5], ['limit' => 1, 'window' => 1, 'x' => 1], 5] as $limit) {
+			$this->assertNotNull(ConfigSchema::validate_write('global', 'rate_limits', ['*' => $limit]), 'limit ' . json_encode($limit) . ' must be invalid');
+		}
+	}
+
 	public function test_custom_code_keys(): void
 	{
 		foreach (['custom_css', 'custom_js'] as $key) {

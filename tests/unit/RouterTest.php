@@ -165,6 +165,20 @@ class RouterTest extends TestCase
 		$this->assertSame('b', $captured['id']);
 	}
 
+	public function test_middleware_receives_route(): void
+	{
+		$captured = null;
+
+		$this->router->add_middleware(function ($params, Route $route) use (&$captured) {
+			$captured = $route;
+		});
+		$this->router->add_route(HTTP_POST, '/board/:id/delete', function () {});
+
+		$this->router->match_route(HTTP_POST, '/board/b/delete');
+		$this->assertSame(HTTP_POST, $captured->method);
+		$this->assertSame('/board/:id/delete', $captured->uri);
+	}
+
 	public function test_multiple_routes_matches_correct_one(): void
 	{
 		$matched = '';
