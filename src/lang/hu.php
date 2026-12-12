@@ -112,6 +112,9 @@ return [
 	'sodane.count'              => 'Egyetértek x:count',
 	'catalog.sort.sodane'       => 'Legtöbb egyetértés',
 
+	// Rate limiting
+	'ratelimit.throttled'       => 'Túl sok kérés, várj :seconds másodpercet, mielőtt újra próbálkozol',
+
 	// Home page
 	'home.boards'               => 'Fórumok',
 	'home.stats'                => 'Statisztikák',

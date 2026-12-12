@@ -112,6 +112,9 @@ return [
 	'sodane.count'              => 'Samaa mieltä x:count',
 	'catalog.sort.sodane'       => 'Eniten samaa mieltä',
 
+	// Rate limiting
+	'ratelimit.throttled'       => 'Liikaa pyyntöjä, odota :seconds sekuntia ennen kuin yrität uudelleen',
+
 	// Home page
 	'home.boards'               => 'Laudat',
 	'home.stats'                => 'Tilastot',

@@ -112,6 +112,9 @@ return [
 	'sodane.count'              => 'Yeah x:count',
 	'catalog.sort.sodane'       => 'Most agreed',
 
+	// Rate limiting
+	'ratelimit.throttled'       => 'Too many requests, please wait :seconds seconds before trying again',
+
 	// Home page
 	'home.boards'               => 'Boards',
 	'home.stats'                => 'Stats',

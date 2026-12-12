@@ -112,6 +112,9 @@ return [
 	'sodane.count'              => 'Zgadzam się x:count',
 	'catalog.sort.sodane'       => 'Najwięcej poparcia',
 
+	// Rate limiting
+	'ratelimit.throttled'       => 'Zbyt wiele żądań, poczekaj :seconds s przed ponowną próbą',
+
 	// Home page
 	'home.boards'               => 'Tablice',
 	'home.stats'                => 'Statystyki',

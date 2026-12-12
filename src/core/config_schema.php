@@ -358,6 +358,13 @@ final class ConfigSchema
 				description: 'Session lifetime in seconds'),
 			new ConfigKey('cloudflare', $g, $t_bool, false, legacy: 'MB_CLOUDFLARE',
 				description: 'Read the client IP and country from the Cloudflare headers'),
+			new ConfigKey('rate_limits', $g, $t_json, [
+				'*' => ['limit' => 60, 'window' => 60],
+				'POST /manage/login' => ['limit' => 5, 'window' => 300],
+				'POST /:board_id/delete' => ['limit' => 10, 'window' => 60],
+				'POST /:board_id/:post_id/report' => ['limit' => 10, 'window' => 300],
+			], validator: fn(array $v) => self::validate_rate_limits($v),
+				description: "Requests that modify content an IP address can make per window of seconds, by '*' (every request) or '<METHOD> <route>' (e.g. 'POST /:board_id/delete'), logged in users are not limited, {} = no limits"),
 			new ConfigKey('anonymize_after', $g, $t_int, 3600 * 24 * 15, legacy: 'MB_ANONYMIZE_AFTER', validator: $min(0),
 				description: 'Seconds after which the IP addresses of posts are removed, 0 = never'),
 			new ConfigKey('delay', $i, $t_int, 15, legacy: 'MB_DELAY', validator: $min(0),
@@ -543,6 +550,24 @@ final class ConfigSchema
 
 			if (!is_string($board_id) || !preg_match(self::BOARD_ID_PATTERN, $board_id)) {
 				return 'must have board IDs as values';
+			}
+		}
+
+		return null;
+	}
+
+	private static function validate_rate_limits(array $value): ?string
+	{
+		foreach ($value as $rule => $limit) {
+			if ($rule !== '*' && !preg_match('#^(POST|PUT|PATCH|DELETE) /\S*$#', (string) $rule)) {
+				return "must be keyed by '*' or '<POST|PUT|PATCH|DELETE> <route>' (e.g. 'POST /:board_id/delete')";
+			}
+
+			$valid = is_array($limit) && count($limit) === 2
+				&& is_int($limit['limit'] ?? null) && $limit['limit'] >= 1
+				&& is_int($limit['window'] ?? null) && $limit['window'] >= 1;
+			if (!$valid) {
+				return "must have a limit and a window (seconds) of at least 1 per rule, e.g. {\"limit\": 5, \"window\": 60}";
 			}
 		}
 

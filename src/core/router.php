@@ -97,7 +97,7 @@ class Router
 	private function dispatch(Route $route, array $params): void
 	{
 		foreach ($this->middlewares as $middleware) {
-			if (call_user_func($middleware, $params) === false) {
+			if (call_user_func($middleware, $params, $route) === false) {
 				return;
 			}
 		}

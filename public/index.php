@@ -15,6 +15,7 @@ require_once __ROOT__ . '/core/config_store.php';
 require __ROOT__ . '/core/translator.php';
 require __ROOT__ . '/core/app.php';
 require __ROOT__ . '/middlewares/session_mw.php';
+require __ROOT__ . '/middlewares/rate_limit_mw.php';
 
 $translator = new core\Translator(__ROOT__ . '/lang', 'en');
 
@@ -27,6 +28,15 @@ try {
 	core\ConfigStore::boot(get_db_handle());
 	$app = new core\App(MB_MODULES, cfg('plugins'), [
 		middlewares\session_mw(cfg('session_lifetime'), intdiv(cfg('session_lifetime'), 2)),
+		(new middlewares\RateLimitMiddleware(
+			cfg('rate_limits'),
+			cfg('cloudflare'),
+			fn() => new core\RateLimiter(core\RedisCache::connect(
+				'ratelimit',
+				(string) getenv('REDIS_HOST'),
+				getenv('REDIS_PASS') ?: null)
+			),
+		))(...),
 	]);
 	$app->process_request($_SERVER['REQUEST_METHOD'], parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 } catch (\Exception $ex) {

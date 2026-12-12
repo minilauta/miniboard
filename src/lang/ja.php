@@ -112,6 +112,9 @@ return [
 	'sodane.count'              => 'そうだねx:count',
 	'catalog.sort.sodane'       => 'そ順',
 
+	// Rate limiting
+	'ratelimit.throttled'       => 'リクエストが多すぎます。:seconds秒後にもう一度お試しください',
+
 	// Home page
 	'home.boards'               => '板一覧',
 	'home.stats'                => '統計',
