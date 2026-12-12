@@ -101,7 +101,7 @@ return [
 	'search.results'            => 'Wyniki: :count',
 	'search.results_capped'     => 'Wyniki: ponad :count, wyświetlono :count najnowszych',
 	'search.no_results'         => 'Brak wyników',
-	'search.too_short'          => 'Wyszukiwane słowa muszą mieć co najmniej :min znaków',
+	'search.too_short'          => 'Wyszukiwane słowa muszą mieć co najmniej :min znaki',
 	'search.throttled'          => 'Poczekaj :seconds s przed kolejnym wyszukiwaniem',
 	'search.timeout'            => 'Wyszukiwanie trwało zbyt długo, spróbuj bardziej szczegółowych słów',
 	'search.thread'             => 'Wątek',
