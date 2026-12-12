@@ -74,7 +74,10 @@ class Migrator
 		]);
 	}
 
-	public function migrate(): void
+	/**
+	 * Runs the migrations newer than the current db version, returns the number of migrations run.
+	 */
+	public function migrate(): int
 	{
 		$sth = $this->connection->get_pdo()
 			->query('SELECT filename, version, script FROM migration ORDER BY version DESC LIMIT 1');
@@ -86,6 +89,7 @@ class Migrator
 		}
 
 		printf("migrator: current db version: v%s:%s\n", $current['version'], $current['filename']);
+		$migrated_n = 0;
 		foreach ($this->migrations as $migration) {
 			if ($migration->get_version() <= $current['version']) {
 				printf("migrator: skipping migration v%s:%s\n", $migration->get_version(), $migration->get_filename());
@@ -97,6 +101,9 @@ class Migrator
 				$this->insert($pdo, $migration);
 			});
 			printf("migrator: migrated db to: v%s:%s\n", $migration->get_version(), $migration->get_filename());
+			$migrated_n++;
 		}
+
+		return $migrated_n;
 	}
 }

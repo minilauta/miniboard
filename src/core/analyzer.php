@@ -45,19 +45,20 @@ class Analyzer
 	 * Scan all user-submitted image files under public/src/ for hidden data.
 	 * Detects trailing data appended after the image end marker and checks
 	 * for known file signatures (ZIP, RAR, 7z, PDF, ELF, GZIP) in the trailing data.
+	 * Returns the number of flagged files.
 	 */
-	public function analyze_files(): void
+	public function analyze_files(): int
 	{
 		$src_dir = __PUBLIC__ . '/src';
 		if (!is_dir($src_dir)) {
 			printf("analyzer: directory '%s' does not exist\n", $src_dir);
-			return;
+			return 0;
 		}
 
 		$entries = scandir($src_dir, SCANDIR_SORT_ASCENDING);
 		if ($entries === false) {
 			printf("analyzer: failed to scan directory '%s'\n", $src_dir);
-			return;
+			return 0;
 		}
 
 		$files = array_filter(array_slice($entries, 2), function (string $file) use ($src_dir) {
@@ -69,7 +70,7 @@ class Analyzer
 
 		if ($files_n === 0) {
 			printf("analyzer: no files to analyze\n");
-			return;
+			return 0;
 		}
 
 		$analyzed = 0;
@@ -110,6 +111,7 @@ class Analyzer
 		}
 
 		printf("analyzer: analyzed %d images, skipped %d non-image files, flagged %d\n", $analyzed, $skipped, $flagged);
+		return $flagged;
 	}
 
 	/**

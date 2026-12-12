@@ -19,6 +19,7 @@ require __ROOT__ . '/core/migrator.php';
 require __ROOT__ . '/core/cleaner.php';
 require __ROOT__ . '/core/analyzer.php';
 require_once __ROOT__ . '/core/config_importer.php';
+require_once __ROOT__ . '/common/database/db_logs.php';
 
 use minichan\core\ConfigDiff;
 use minichan\core\ConfigImporter;
@@ -40,6 +41,14 @@ function print_help(): void {
 
 function new_connection(): core\DbConnection {
 	return new core\DbConnection(MB_DB_HOST, MB_DB_NAME, MB_DB_USER, MB_DB_PASS);
+}
+
+function cli_log(string $message): void {
+	try {
+		insert_log(time(), 'cli', "cli: {$message}");
+	} catch (\PDOException $e) {
+		fprintf(STDERR, "cli: warning: cannot write to the logs table: %s\n", $e->getMessage());
+	}
 }
 
 function config_print_source_warnings(ConfigSource $source): void {
@@ -87,12 +96,13 @@ function config_print_diff(ConfigDiff $diff, bool $overwrite): void {
 }
 
 /**
- * Imports a source, see print_help().
+ * Imports a source, see print_help(). Returns the number of written rows, 0 for a dry run.
  */
-function config_import(core\DbConnection $connection, ConfigSource $source, bool $dry_run, bool $overwrite): void {
+function config_import(core\DbConnection $connection, ConfigSource $source, bool $dry_run, bool $overwrite): int {
 	config_print_source_warnings($source);
 
-	$connection->transaction(function (\PDO $pdo) use ($source, $dry_run, $overwrite) {
+	$written = 0;
+	$connection->transaction(function (\PDO $pdo) use ($source, $dry_run, $overwrite, &$written) {
 		$repository = new ConfigRepository($pdo);
 		$diff = ConfigImporter::diff($repository->select_all(), $source);
 		config_print_diff($diff, $overwrite);
@@ -105,6 +115,8 @@ function config_import(core\DbConnection $connection, ConfigSource $source, bool
 		$written = ConfigImporter::apply($repository, $diff, $overwrite);
 		printf("config: wrote %d rows\n", $written);
 	});
+
+	return $written;
 }
 
 /**
@@ -139,8 +151,9 @@ function config_export(core\DbConnection $connection, ?string $path): void {
  * 1. the file of the MB_LEGACY_CONFIG env variable
  * 2. src/common/config.php if it is a legacy config (e.g. a still mounted k8s ConfigMap)
  * 3. the site-wide defaults of the schema (no boards), only for a new install (no posts) or MB_ENV=dev
+ * Returns the number of written rows, or null if the config was already initialized.
  */
-function config_seed(core\DbConnection $connection): void {
+function config_seed(core\DbConnection $connection): ?int {
 	$is_empty = false;
 	$has_posts = false;
 	$connection->transaction(function (\PDO $pdo) use (&$is_empty, &$has_posts) {
@@ -150,7 +163,7 @@ function config_seed(core\DbConnection $connection): void {
 
 	if (!$is_empty) {
 		printf("config: already initialized, skipping seed\n");
-		return;
+		return null;
 	}
 
 	$legacy_env = getenv('MB_LEGACY_CONFIG');
@@ -169,7 +182,7 @@ function config_seed(core\DbConnection $connection): void {
 		exit(1);
 	}
 
-	config_import($connection, $source, false, false);
+	return config_import($connection, $source, false, false);
 }
 
 if ($argc < 2) {
@@ -184,23 +197,24 @@ try {
 			$connection = new_connection();
 			$migrator = new core\Migrator($connection);
 			$migrator->init();
-			$migrator->migrate();
-			config_seed($connection);
+			$migrated_n = $migrator->migrate();
+			$seeded_n = config_seed($connection);
+			cli_log(sprintf('migrate: ran %d migrations%s', $migrated_n, $seeded_n !== null ? ", seeded the config with {$seeded_n} rows" : ''));
 		} break;
 		case 'clean:posts': {
 			$connection = new_connection();
 			$cleaner = new core\Cleaner($connection);
-			$cleaner->clean_posts();
+			cli_log(sprintf('clean:posts: cleaned %d posts', $cleaner->clean_posts()));
 		} break;
 		case 'clean:files': {
 			$connection = new_connection();
 			$cleaner = new core\Cleaner($connection);
-			$cleaner->clean_files();
+			cli_log(sprintf('clean:files: moved %d files to the trashbin', $cleaner->clean_files()));
 		} break;
 		case 'analyze:files': {
 			$connection = new_connection();
 			$analyzer = new core\Analyzer($connection);
-			$analyzer->analyze_files();
+			cli_log(sprintf('analyze:files: flagged %d files', $analyzer->analyze_files()));
 		} break;
 		case 'config:import': {
 			$args = array_slice($argv, 2);
@@ -214,10 +228,12 @@ try {
 			}
 
 			$source = ConfigImporter::read($files[0], !in_array('--no-hoist', $flags, true));
-			config_import(new_connection(), $source, in_array('--dry-run', $flags, true), in_array('--overwrite', $flags, true));
+			$written = config_import(new_connection(), $source, in_array('--dry-run', $flags, true), in_array('--overwrite', $flags, true));
+			cli_log(sprintf('config:import%s: wrote %d config rows', implode('', array_map(fn(string $flag) => " {$flag}", $flags)), $written));
 		} break;
 		case 'config:export': {
 			config_export(new_connection(), $argv[2] ?? null);
+			cli_log(sprintf('config:export: exported the config to %s', isset($argv[2]) ? 'a file' : 'stdout'));
 		} break;
 		default: {
 			printf("cli: invalid command\n");
