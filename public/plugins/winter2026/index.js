@@ -4,6 +4,7 @@
     const CURSOR_V = 250;
     const lemmings = [];
     let LEMMING_ID = 0;
+    let TILES_N = 0;
     const ACTIONS = ['ohno', 'block'];
     let TIME = 0.0;
 
@@ -87,6 +88,29 @@
         }
     }
 
+    function spawn_tile(container, x, y) {
+        let img = document.createElement('img');
+        img.src = '/plugins/winter2026/tile.png';
+        img.width = 4;
+        img.height = 1;
+        img.style.imageRendering = 'pixelated';
+        img.style.width = '100%';
+        img.style.height = '100%';
+
+        let div = document.createElement('div');
+        div.style.position = 'absolute';
+        div.style.width = (GRAPHICS_S * 4) + 'px';
+        div.style.height = (GRAPHICS_S * 1) + 'px';
+        div.style.top = y + 'px';
+        div.style.left = x + 'px';
+        div.style.bottom = 'auto';
+        div.style.right = 'auto';
+
+        div.appendChild(img);
+        TILES_N++;
+        container.appendChild(div);
+    }
+
     function target_cursor(cursor, lemmings_n) {
         if (cursor.lemming) return;
 
@@ -97,7 +121,7 @@
 
     function update_cursor(cursor) {
         if (!cursor.lemming) return;
-        else if (cursor.lemming.s !== 'deleted') {
+        else if (!['deleted', 'openchute', 'fallchute'].includes(cursor.lemming.s)) {
             const lx = cursor.lemming.tx + cursor.lemming.x - GRAPHICS_S * 3;
             const ly = cursor.lemming.ty + cursor.lemming.y - GRAPHICS_S * 2;
             let tx = lx - cursor.x;
@@ -140,6 +164,9 @@
                             case 'fallchute': break;
                             default: {
                                 cursor.lemming.s = ACTIONS[Math.floor(Math.random() * ACTIONS.length)];
+                                if (cursor.lemming.s === 'build') {
+                                    cursor.lemming.y -= GRAPHICS_S * 3;
+                                }
                                 cursor.lemming.t = 0;
                             } break;
                         }
@@ -220,7 +247,7 @@
                     lemming.cnt.removeChild(lemming.div);
                     array.splice(index, 1);
                 }
-            }
+            } break;
             case 'ohno': {
                 lemming.t += 1.0 / 60;
                 if (lemming.t > 1) {
@@ -234,7 +261,35 @@
                     lemming.cnt.removeChild(lemming.div);
                     array.splice(index, 1);
                 }
-            }
+            } break;
+            case 'block': {
+                lemming.tx = target_rect.left + window.scrollX;
+                lemming.ty = target_rect.top + window.scrollY;
+                lemming.tw = target_rect.width;
+                lemming.th = target_rect.height;
+
+                if (lemming.d === 'right') {
+                    if (lemming.x > lemming.tw) {
+                        lemming.s = 'fall';
+                    }
+                } else {
+                    if (lemming.x < GRAPHICS_S * -6) {
+                        lemming.s = 'fall';
+                    }
+                }
+            } break;
+            case 'build': {
+                lemming.t += 1;
+                if (Math.floor(lemming.t) % 120 === 0) {
+                    spawn_tile(lemming.cnt, lemming.tx + lemming.x, lemming.ty + lemming.y + GRAPHICS_S * 7);
+                    lemming.x -= GRAPHICS_S * (lemming.d === 'left' ? 2 : -2);
+                    lemming.y -= GRAPHICS_S * 1;
+                }
+                if (lemming.t >= 1200) {
+                    lemming.s = 'fall';
+                    lemming.t = 0;
+                }
+            } break;
         }
     }
 
@@ -281,6 +336,9 @@
             } break;
             case 'block': {
                 set_sprite(lemming, 'lemmingblock.gif', 10, 10, GRAPHICS_S);
+            } break;
+            case 'build': {
+                set_sprite(lemming, 'lemmingbuild.gif', 9, 13, GRAPHICS_S);
             } break;
         }
 
