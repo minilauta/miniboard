@@ -3,6 +3,8 @@
     const GRAPHICS_S = 2;
     const CURSOR_V = 250;
     const lemmings = [];
+    let LEMMING_ID = 0;
+    const ACTIONS = ['ohno', 'block'];
     let TIME = 0.0;
 
     function create_cursor(container) {
@@ -19,6 +21,7 @@
         div.style.height = '0px';
         div.style.bottom = 'auto';
         div.style.right = 'auto';
+        div.style.zIndex = '1';
 
         div.appendChild(img);
 
@@ -62,7 +65,7 @@
             div.appendChild(img);
 
             const lemming = {
-                id: target.id,
+                id: LEMMING_ID++,
                 s: 'walk',
                 d: Math.random() > 0.5 ? 'right' : 'left',
                 x: Math.random() * target_rect.width,
@@ -89,8 +92,6 @@
 
         const lemming = lemmings[Math.floor(Math.random() * lemmings_n)];
         if (!lemming) return;
-        else if (lemming.s !== 'fall') return;
-        else if (lemming.t > 2) return;
         cursor.lemming = lemming;
     }
 
@@ -128,7 +129,20 @@
                     cursor.ht += 1.0 / 60;
 
                     if (cursor.ht > 1.0) {
-                        cursor.lemming.s = 'openchute';
+                        switch (cursor.lemming.s) {
+                            case 'fall': {
+                                cursor.lemming.s = 'openchute';
+                                cursor.lemming.t = 0;
+                                cursor.lemming = null;
+                                cursor.s = 'normal';
+                            } break;
+                            case 'openchute':
+                            case 'fallchute': break;
+                            default: {
+                                cursor.lemming.s = ACTIONS[Math.floor(Math.random() * ACTIONS.length)];
+                                cursor.lemming.t = 0;
+                            } break;
+                        }
                         cursor.lemming = null;
                         cursor.s = 'normal';
                     }
@@ -151,6 +165,15 @@
                 lemming.tw = target_rect.width;
                 lemming.th = target_rect.height;
 
+                // turn around on blocker
+                let dx = 99999999;
+                lemmings
+                    .filter((x) => x.s === 'block' && x.id !== lemming.id && x.target.isEqualNode(lemming.target))
+                    .forEach((x) => { const tmp = (lemming.x - x.x) - GRAPHICS_S * 2.5; if (Math.abs(dx) > Math.abs(tmp)) { dx = tmp; } });
+                if (Math.abs(dx) < GRAPHICS_S * 4) {
+                    lemming.d = dx < 0 ? 'left' : 'right';
+                }
+
                 if (lemming.d === 'right') {
                     lemming.x += GRAPHICS_S * 0.125;
                     if (lemming.x > lemming.tw) {
@@ -170,6 +193,7 @@
                 lemming.y += GRAPHICS_S * 0.125;
             } break;
             case 'fallchute': {
+                lemming.t += 1.0 / 60;
                 if (lemming.y > 0) {
                     lemming.x += Math.cos(lemming.r + TIME) * 0.5;
                 }
@@ -183,9 +207,9 @@
                     lemming.cnt.removeChild(lemming.div);
                     array.splice(index, 1);
                 }
-                lemming.t += 1.0 / 60;
             } break;
             case 'fall': {
+                lemming.t += 1.0 / 60;
                 lemming.y += GRAPHICS_S * 0.5;
                 if (lemming.t > lemming.l ||
                     (lemming.ty + lemming.y + GRAPHICS_S * 10) >= document.body.scrollHeight + 32 ||
@@ -196,7 +220,20 @@
                     lemming.cnt.removeChild(lemming.div);
                     array.splice(index, 1);
                 }
+            }
+            case 'ohno': {
                 lemming.t += 1.0 / 60;
+                if (lemming.t > 1) {
+                    lemming.s = 'explode';
+                }
+            } break;
+            case 'explode': {
+                lemming.t += 1.0 / 60;
+                if (lemming.t > 1.2) {
+                    lemmings.s = 'deleted';
+                    lemming.cnt.removeChild(lemming.div);
+                    array.splice(index, 1);
+                }
             }
         }
     }
@@ -235,6 +272,15 @@
             } break;
             case 'fall': {
                 set_sprite(lemming, 'lemmingfall.gif', 6, 10, GRAPHICS_S);
+            } break;
+            case 'ohno': {
+                set_sprite(lemming, 'lemmingohno.gif', 8, 10, GRAPHICS_S);
+            } break;
+            case 'explode': {
+                set_sprite(lemming, 'lemmingexplode.gif', 8, 10, GRAPHICS_S);
+            } break;
+            case 'block': {
+                set_sprite(lemming, 'lemmingblock.gif', 10, 10, GRAPHICS_S);
             } break;
         }
 
