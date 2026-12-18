@@ -2,6 +2,7 @@
     let cursor = null;
     const GRAPHICS_S = 2;
     const CURSOR_V = 250;
+    const LEMMINGS_MAX = 20;
     const lemmings = [];
     let LEMMING_ID = 0;
     let TILES_N = 0;
@@ -43,6 +44,8 @@
     }
 
     function spawn_lemming(container) {
+        if (lemmings.length >= LEMMINGS_MAX) return;
+
         const elements = Array.from(document.querySelectorAll('.banner > a > img,.post-catalog,.reply-container,.box-title'));
         const target = elements[Math.floor(Math.random() * elements.length)];
 
@@ -195,7 +198,7 @@
                 // turn around on blocker
                 let dx = 99999999;
                 lemmings
-                    .filter((x) => x.s === 'block' && x.id !== lemming.id && x.target.isEqualNode(lemming.target))
+                    .filter((x) => x.s === 'block' && x.id !== lemming.id && x.target === lemming.target)
                     .forEach((x) => { const tmp = (lemming.x - x.x) - GRAPHICS_S * 2.5; if (Math.abs(dx) > Math.abs(tmp)) { dx = tmp; } });
                 if (Math.abs(dx) < GRAPHICS_S * 4) {
                     lemming.d = dx < 0 ? 'left' : 'right';
@@ -230,7 +233,7 @@
                     (lemming.tx + lemming.x + GRAPHICS_S * 6) >= document.body.scrollWidth + 32 ||
                     (lemming.tx + lemming.x) <= -32
                 ) {
-                    lemmings.s = 'deleted';
+                    lemming.s = 'deleted';
                     lemming.cnt.removeChild(lemming.div);
                     array.splice(index, 1);
                 }
@@ -243,7 +246,7 @@
                     (lemming.tx + lemming.x + GRAPHICS_S * 6) >= document.body.scrollWidth + 32 ||
                     (lemming.tx + lemming.x) <= -32
                 ) {
-                    lemmings.s = 'deleted';
+                    lemming.s = 'deleted';
                     lemming.cnt.removeChild(lemming.div);
                     array.splice(index, 1);
                 }
@@ -257,7 +260,7 @@
             case 'explode': {
                 lemming.t += 1.0 / 60;
                 if (lemming.t > 1.2) {
-                    lemmings.s = 'deleted';
+                    lemming.s = 'deleted';
                     lemming.cnt.removeChild(lemming.div);
                     array.splice(index, 1);
                 }
@@ -378,13 +381,13 @@
             container.style.height = document.body.scrollHeight + 'px';
         });
         setInterval(() => {
+            if (document.hidden) return;
             spawn_lemming(container);
         }, 1000);
         setInterval(() => {
-            lemmings.forEach((lemming, index, array) => {
-                update_lemming(lemming, index, array);
-                draw_lemming(lemming, index, array);
-            });
+            if (document.hidden) return;
+            lemmings.forEach(update_lemming);
+            lemmings.forEach(draw_lemming);
             if (cursor) {
                 target_cursor(cursor, lemmings.length);
                 update_cursor(cursor);
