@@ -112,6 +112,14 @@ return [
 	'sodane.count'              => 'Yeah x:count',
 	'catalog.sort.sodane'       => 'Most agreed',
 
+	// R9K plugin
+	'r9k.info'                  => 'ROBOT9000: posts must have original text, text that has already been posted on this board is rejected.',
+	'r9k.info_mute'             => 'ROBOT9000: posts must have original text, text that has already been posted on this board is rejected and mutes you, the mute doubles with each repeat.',
+	'r9k.no_text'               => 'This board only accepts posts with original text',
+	'r9k.unoriginal'            => 'This text has already been posted on this board, post something original',
+	'r9k.unoriginal_muted'      => 'This text has already been posted on this board, you have been muted for :seconds seconds',
+	'r9k.muted'                 => 'You are muted, please wait :seconds seconds before posting again',
+
 	// Rate limiting
 	'ratelimit.throttled'       => 'Too many requests, please wait :seconds seconds before trying again',
 

@@ -24,6 +24,7 @@ class BoardModule implements core\Module
 {
 	private core\HtmlRenderer $renderer;
 	private integrations\FileScannerClient $file_scanner;
+	private ?core\App $app = null;
 
 	public function __construct()
 	{
@@ -35,6 +36,7 @@ class BoardModule implements core\Module
 
 	public function init(core\App &$app): void
 	{
+		$this->app = $app;
 		$this->renderer->set_var('app', $app);
 	}
 
@@ -781,6 +783,9 @@ class BoardModule implements core\Module
 			funcs_common_validate_fields($fields, $board_cfg['fields_post']);
 		}
 
+		// let plugins reject the post, a hook throws an \AppException to reject it
+		$this->app?->run_hooks('board.post.validate', $board_cfg, $fields, $user_ip, $user_is_capcode);
+
 		if (!isset($board_cfg['text']) || $board_cfg['text'] == false) {
 			// validate request file
 			$embed = strlen(trim($fields['embed'])) > 0;
@@ -879,6 +884,9 @@ class BoardModule implements core\Module
 	
 		// insert post
 		$inserted_post_id = insert_post($post);
+
+		// let plugins know of the post
+		$this->app?->run_hooks('board.post.created', $board_cfg, $post, $fields);
 	
 		// bump thread, threads marked for deletion are not bumped
 		$email_split = array_map(fn($val): string => strtolower($val), explode(' ', $post['email']));

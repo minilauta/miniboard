@@ -112,6 +112,14 @@ return [
 	'sodane.count'              => 'Egyetértek x:count',
 	'catalog.sort.sodane'       => 'Legtöbb egyetértés',
 
+	// R9K plugin
+	'r9k.info'                  => 'ROBOT9000: a hozzászólások szövegének eredetinek kell lennie, az ezen a táblán már elküldött szöveget a rendszer elutasítja.',
+	'r9k.info_mute'             => 'ROBOT9000: a hozzászólások szövegének eredetinek kell lennie, az ezen a táblán már elküldött szöveget a rendszer elutasítja és elnémít, az elnémítás minden ismétléssel kétszer olyan hosszú.',
+	'r9k.no_text'               => 'Erre a táblára csak eredeti szöveget tartalmazó hozzászólás küldhető',
+	'r9k.unoriginal'            => 'Ezt a szöveget már elküldték ezen a táblán, írj valami eredetit',
+	'r9k.unoriginal_muted'      => 'Ezt a szöveget már elküldték ezen a táblán, :seconds másodpercre el lettél némítva',
+	'r9k.muted'                 => 'El vagy némítva, várj :seconds másodpercet, mielőtt újra hozzászólsz',
+
 	// Rate limiting
 	'ratelimit.throttled'       => 'Túl sok kérés, várj :seconds másodpercet, mielőtt újra próbálkozol',
 

@@ -13,4 +13,5 @@
     <?php endif; ?>
   <?php endif; ?>
   <li><?=__('form.bump_limit', ['count' => $board['max_replies']])?></li>
+  <?php if (isset($app)) $app->run_hooks('board.info', $board); ?>
 </ul>

@@ -112,6 +112,14 @@ return [
 	'sodane.count'              => 'Samaa mieltä x:count',
 	'catalog.sort.sodane'       => 'Eniten samaa mieltä',
 
+	// R9K plugin
+	'r9k.info'                  => 'ROBOT9000: postauksen sisällön on oltava omaperäinen, tälle laudalla jo lähetetty sisältö hylätään.',
+	'r9k.info_mute'             => 'ROBOT9000: postauksen sisällön on oltava omaperäinen, tälle laudalla jo lähetetty sisältö hylätään ja lähettäjä mykistetään, mykistys kaksinkertaistuu jokaisella toistolla.',
+	'r9k.no_text'               => 'Tälle laudalle voi lähettää vain viestejä, joissa on omaperäistä sisältöä',
+	'r9k.unoriginal'            => 'Tämä teksti on jo lähetetty tällä laudalla, kirjoita jotain omaperäistä',
+	'r9k.unoriginal_muted'      => 'Tämä teksti on jo lähetetty tällä laudalla, sinut on mykistetty :seconds sekunniksi',
+	'r9k.muted'                 => 'Sinut on mykistetty, odota :seconds sekuntia ennen kuin lähetät viestin',
+
 	// Rate limiting
 	'ratelimit.throttled'       => 'Liikaa pyyntöjä, odota :seconds sekuntia ennen kuin yrität uudelleen',
 

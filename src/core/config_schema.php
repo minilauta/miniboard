@@ -350,6 +350,14 @@ final class ConfigSchema
 				description: 'Search plugin maximum results of a search, the newest posts are shown'),
 			new ConfigKey('plugin_search_delay', $g, $t_int, 3, validator: $min(0),
 				description: 'Search plugin seconds between uncached searches of an IP address, 0 = no delay'),
+			new ConfigKey('plugin_r9k_enabled', $i, $t_bool, false,
+				description: 'R9K plugin (ROBOT9000), posts must have text that has not been posted on the board before, enable it site-wide for every board or per board (the plugin must be loaded, see plugins)'),
+			new ConfigKey('plugin_r9k_lifetime', $i, $t_int, 0, validator: $min(0),
+				description: 'R9K plugin seconds a text is remembered on the board (rows of the r9k table) since it was last posted, it can then be posted again, 0 = forever'),
+			new ConfigKey('plugin_r9k_mute_max', $g, $t_int, 86400, validator: $min(0),
+				description: 'R9K plugin maximum seconds an unoriginal post mutes its IP address on every R9K board, the mute doubles from 2 seconds with each mute within plugin_r9k_mute_window, 0 = no mutes (unoriginal posts are only rejected)'),
+			new ConfigKey('plugin_r9k_mute_window', $g, $t_int, 21600, validator: $min(0),
+				description: 'R9K plugin seconds a mute counts towards the next mute of the IP address'),
 
 			// sessions, users and posting
 			new ConfigKey('session_age_min', $g, $t_int, 60, legacy: 'MB_SESSION_AGE_MIN', validator: $min(0),

@@ -112,6 +112,14 @@ return [
 	'sodane.count'              => 'そうだねx:count',
 	'catalog.sort.sodane'       => 'そ順',
 
+	// R9K plugin
+	'r9k.info'                  => 'ROBOT9000: この板では、既に投稿されたことのあるコメントは投稿できません。',
+	'r9k.info_mute'             => 'ROBOT9000: この板では、既に投稿されたことのあるコメントは投稿できません。投稿しようとするとミュートされ、繰り返すたびにミュート時間が倍になります。',
+	'r9k.no_text'               => 'この板ではオリジナルのコメントが必要です',
+	'r9k.unoriginal'            => 'このコメントはこの板で既に投稿されています。オリジナルのコメントを投稿してください',
+	'r9k.unoriginal_muted'      => 'このコメントはこの板で既に投稿されています。:seconds秒間ミュートされました',
+	'r9k.muted'                 => 'ミュート中です。:seconds秒後にもう一度投稿してください',
+
 	// Rate limiting
 	'ratelimit.throttled'       => 'リクエストが多すぎます。:seconds秒後にもう一度お試しください',
 

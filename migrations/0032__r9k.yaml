@@ -1,0 +1,23 @@
+# r9k plugin (ROBOT9000)
+
+version: 32
+script: |
+  CREATE TABLE IF NOT EXISTS r9k (
+    `board_id` varchar(8) NOT NULL,
+    `hash` binary(32) NOT NULL,
+    `timestamp` int unsigned NOT NULL,
+    PRIMARY KEY (`board_id`, `hash`),
+    KEY `idx_r9k_board_id_timestamp` (`board_id`, `timestamp`)
+  ) ENGINE=InnoDB
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+  CREATE TABLE IF NOT EXISTS r9k_mutes (
+    `id` int unsigned NOT NULL auto_increment,
+    `ip` varbinary(16) NOT NULL,
+    `timestamp` int unsigned NOT NULL,
+    `expires` int unsigned NOT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_r9k_mutes_ip_timestamp` (`ip`, `timestamp`),
+    KEY `idx_r9k_mutes_timestamp` (`timestamp`)
+  ) ENGINE=InnoDB
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

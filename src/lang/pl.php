@@ -112,6 +112,14 @@ return [
 	'sodane.count'              => 'Zgadzam się x:count',
 	'catalog.sort.sodane'       => 'Najwięcej poparcia',
 
+	// R9K plugin
+	'r9k.info'                  => 'ROBOT9000: treść postów musi być oryginalna, treść wysłana już wcześniej na tej tablicy jest odrzucana.',
+	'r9k.info_mute'             => 'ROBOT9000: treść postów musi być oryginalna, treść wysłana już wcześniej na tej tablicy jest odrzucana, a jej autor wyciszany; każde kolejne wyciszenie trwa dwa razy dłużej.',
+	'r9k.no_text'               => 'Na tej tablicy można wysyłać tylko posty z oryginalną treścią',
+	'r9k.unoriginal'            => 'Ta treść została już wysłana na tej tablicy, napisz coś oryginalnego',
+	'r9k.unoriginal_muted'      => 'Ta treść została już wysłana na tej tablicy, wyciszenie: :seconds s',
+	'r9k.muted'                 => 'Wyciszenie trwa jeszcze :seconds s, poczekaj przed wysłaniem kolejnego posta',
+
 	// Rate limiting
 	'ratelimit.throttled'       => 'Zbyt wiele żądań, poczekaj :seconds s przed ponowną próbą',
 
