@@ -318,6 +318,10 @@ div.post-catalog.thread-expiring {
 }
 
 .catalog-sorts {
+  display: inline-block;
+}
+
+.catalog-sort {
   white-space: nowrap;
 }
 

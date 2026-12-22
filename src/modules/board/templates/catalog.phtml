@@ -32,9 +32,9 @@
       <span id="catalog-sorts" class="catalog-sorts">
         <?php foreach (funcs_board_catalog_sorts() as $sort_key => $sort_def): ?>
           <?php if ($sort_key === $sort): ?>
-            [<b><?=__($sort_def['label'])?></b>]
+            <span class="catalog-sort">[<b><?=__($sort_def['label'])?></b>]</span>
           <?php else: ?>
-            [<a href="<?=$sort_key === $sort_default ? './' : "?sort={$sort_key}"?>"><?=__($sort_def['label'])?></a>]
+            <span class="catalog-sort">[<a href="<?=$sort_key === $sort_default ? './' : "?sort={$sort_key}"?>"><?=__($sort_def['label'])?></a>]</span>
           <?php endif; ?>
         <?php endforeach; ?>
       </span>
