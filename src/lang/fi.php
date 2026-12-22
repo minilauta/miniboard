@@ -15,6 +15,8 @@ return [
 	'nav.previous'              => 'Edellinen',
 	'nav.next'                  => 'Seuraava',
 	'nav.search'                => 'Haku',
+	'nav.bans'                  => 'Porttikiellot',
+	'nav.logs'                  => 'Lokit',
 
 	// Post form
 	'form.name'                 => 'Nimi',

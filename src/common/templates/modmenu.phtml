@@ -1,8 +1,28 @@
 <?php
+  $menu_links = ['settings' => '#'];
   foreach ($app->get_modules() as $module) {
-    $module_index = $module->get_index();
-    if (empty($module_index)) continue;
-    $module_name = ucfirst($module->get_name());
-    echo "[<a href='{$module->get_index()}'>{$module_name}</a>] ";
+    $menu_links[$module->get_name()] = $module->get_index();
   }
+
+  $menu_icons = array_intersect_key([
+    'home' => 'home',
+    'logs' => 'document-text',
+    'bans' => 'no-symbol',
+    'settings' => 'wrench',
+    'manage' => 'users',
+  ], $menu_links);
 ?>
+<div id="boardmenu-desktop" class="boardmenu desktop">
+  <?=$app->run_hooks('board.menubar.desktop', null)?>
+  <?php foreach ($menu_icons as $name => $icon): ?>
+    [<a id="boardmenu-desktop-<?=$name?>" href="<?=$menu_links[$name]?>"><?=__("nav.{$name}")?></a>]
+  <?php endforeach; ?>
+</div>
+
+<div id="boardmenu-mobile" class="boardmenu mobile">
+  <?=$app->run_hooks('board.menubar.mobile', null)?>
+  <?php foreach ($menu_icons as $name => $icon): ?>
+    <a id="boardmenu-mobile-<?=$name?>" href="<?=$menu_links[$name]?>"><span class="icon" style="--icon:url(/icons/<?=$icon?>.svg)"></span></a>
+  <?php endforeach; ?>
+</div>
+<?=$this->render(__ROOT__ . '/common/templates/stylepicker.phtml')?>

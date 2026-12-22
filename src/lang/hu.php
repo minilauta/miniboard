@@ -15,6 +15,8 @@ return [
 	'nav.previous'              => 'Előző',
 	'nav.next'                  => 'Következő',
 	'nav.search'                => 'Keresés',
+	'nav.bans'                  => 'Kitiltások',
+	'nav.logs'                  => 'Naplók',
 
 	// Post form
 	'form.name'                 => 'Név',

@@ -15,6 +15,8 @@ return [
 	'nav.previous'              => 'Previous',
 	'nav.next'                  => 'Next',
 	'nav.search'                => 'Search',
+	'nav.bans'                  => 'Bans',
+	'nav.logs'                  => 'Logs',
 
 	// Post form
 	'form.name'                 => 'Name',

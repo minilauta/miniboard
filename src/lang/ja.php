@@ -15,6 +15,8 @@ return [
 	'nav.previous'              => '前のページ',
 	'nav.next'                  => '次のページ',
 	'nav.search'                => '検索',
+	'nav.bans'                  => 'アク禁',
+	'nav.logs'                  => 'ログ',
 
 	// Post form
 	'form.name'                 => 'おなまえ',
