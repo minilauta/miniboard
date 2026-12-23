@@ -45,6 +45,7 @@ const ja = {
   // Windows
   'window.quick_reply': 'クイック返信',
   'window.error': 'エラー',
+  'window.error_upload': 'このブラウザではファイルをアップロードできません。ファイルなしで投稿するか、新しいブラウザを使用してください。',
   'window.gallery': 'ギャラリー（左Ctrl＋スクロールでサイズ変更）',
 
   // Post UI

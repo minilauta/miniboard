@@ -10,7 +10,7 @@
               type="checkbox"
               title="<?=__('manage.select_all')?>"
               aria-label="<?=__('manage.select_all')?>"
-              onclick="this.closest('table').querySelectorAll('tbody input[name^=select]').forEach((c) => c.checked = this.checked);"
+              onclick="this.closest('table').querySelectorAll('tbody input[name^=select]').forEach(function(c) { c.checked = this.checked; }, this);"
             >
           </th>
           <th><?=__('manage.th.id')?></th>

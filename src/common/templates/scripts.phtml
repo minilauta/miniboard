@@ -1,13 +1,22 @@
+<?php // NOTE: IE 6-7 get plain HTML without scripts, the DOM of these versions cannot be polyfilled ?>
+<!--[if IE 8]><script src="/dist/polyfill_ie8.js?mb_version=<?=MB_VERSION?>"></script><![endif]-->
+<!--[if gte IE 8]><!-->
 <script src="/dist/bundle.js?mb_version=<?=MB_VERSION?>"></script>
+<!--<![endif]-->
+<?php // NOTE: IE 8-9 do not have the APIs that these need (typed arrays), later versions ignore conditional comments ?>
+<!--[if !IE]><!-->
 <script src="/dist/ruffle/ruffle.js?mb_version=<?=MB_VERSION?>"></script>
 <script src="/dist/tegaki/tegaki.js?mb_version=<?=MB_VERSION?>"></script>
+<!--<![endif]-->
 <?php
   if (!empty($hcaptcha) && cfg('captcha_hcaptcha_site') != null) {
     echo '<script src="https://js.hcaptcha.com/1/api.js" async defer></script>';
   }
 ?>
 
+<!--[if gte IE 8]><!-->
 <?= $app?->run_hooks('common.scripts'); ?>
+<!--<![endif]-->
 
 <?php
   $mb_custom_js = ($custom_code ?? true) ? (isset($board) ? $board['custom_js'] : cfg('custom_js')) : '';

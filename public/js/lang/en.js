@@ -45,6 +45,7 @@ const en = {
   // Windows
   'window.quick_reply': 'Quick Reply',
   'window.error': 'Error',
+  'window.error_upload': 'This browser cannot upload files. Post without a file or use a newer browser.',
   'window.gallery': 'Gallery (lctrl + scroll to resize)',
 
   // Post UI

@@ -25,16 +25,24 @@
         .slice()
         .sort((a, b) => b.length - a.length)
         .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    const regex = new RegExp(escaped.join('|'), 'giu');
+    let regex = null;
+    try {
+        regex = new RegExp(escaped.join('|'), 'giu');
+    } catch (error) {
+        // NOTE: the unicode flag is not supported (IE, FF < 46)
+        regex = new RegExp(escaped.join('|'), 'gi');
+    }
+
+    // NOTE: IE 8 has no TreeWalker
+    function get_text_nodes(node) {
+        if (node.nodeType === 3) {
+            return [node];
+        }
+        return Array.from(node.childNodes).reduce((nodes, child) => nodes.concat(get_text_nodes(child)), []);
+    }
 
     results.querySelectorAll('.post-subject, .post-message').forEach((root) => {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        const nodes = [];
-        while (walker.nextNode()) {
-            nodes.push(walker.currentNode);
-        }
-
-        nodes.forEach((node) => {
+        get_text_nodes(root).forEach((node) => {
             const text = node.nodeValue;
             const fragment = document.createDocumentFragment();
             let last = 0;

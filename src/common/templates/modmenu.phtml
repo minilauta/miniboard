@@ -22,7 +22,7 @@
 <div id="boardmenu-mobile" class="boardmenu mobile">
   <?=$app->run_hooks('board.menubar.mobile', null)?>
   <?php foreach ($menu_icons as $name => $icon): ?>
-    <a id="boardmenu-mobile-<?=$name?>" href="<?=$menu_links[$name]?>"><span class="icon" style="--icon:url(/icons/<?=$icon?>.svg)"></span></a>
+    <a id="boardmenu-mobile-<?=$name?>" href="<?=$menu_links[$name]?>"><span class="icon" style="background-image:url(/icons/<?=$icon?>.svg);--icon:url(/icons/<?=$icon?>.svg)"></span></a>
   <?php endforeach; ?>
 </div>
 <?=$this->render(__ROOT__ . '/common/templates/stylepicker.phtml')?>

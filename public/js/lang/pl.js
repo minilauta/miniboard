@@ -45,6 +45,7 @@ const pl = {
   // Windows
   'window.quick_reply': 'Szybka odpowiedź',
   'window.error': 'Błąd',
+  'window.error_upload': 'Ta przeglądarka nie obsługuje wysyłania plików. Wyślij post bez pliku lub użyj nowszej przeglądarki.',
   'window.gallery': 'Galeria (lctrl + scroll aby zmienić rozmiar)',
 
   // Post UI

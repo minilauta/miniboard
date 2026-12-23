@@ -2,6 +2,7 @@
 body {
   font-family: arial,helvetica,sans-serif;
   font-size: 13px;
+  background: #272822;
   background: #272822 linear-gradient(to bottom, #1a1a1a 0, #272822 128px) no-repeat 0 0 local;
   color: #F8F8F2;
 }

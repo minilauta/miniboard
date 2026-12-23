@@ -45,6 +45,7 @@ const fi = {
   // Windows
   'window.quick_reply': 'Pikavastaus',
   'window.error': 'Virhe',
+  'window.error_upload': 'Tämä selain ei tue tiedostojen lähettämistä. Lähetä viesti ilman tiedostoa tai käytä uudempaa selainta.',
   'window.gallery': 'Galleria (lctrl + rulla koon muuttamiseen)',
 
   // Post UI

@@ -36,16 +36,20 @@ function create() {
 
   load_images();
 
-  e_gallery_container.addEventListener('wheel', (event) => {
+  // NOTE: old browsers have their own event names (IE 8, FF < 17) and directions
+  const wheel_type = 'onwheel' in e_gallery_container || document.documentMode >= 9 ? 'wheel' :
+    'onmousewheel' in e_gallery_container ? 'mousewheel' : 'DOMMouseScroll';
+  e_gallery_container.addEventListener(wheel_type, (event) => {
     if (!event.ctrlKey) {
       return;
     }
 
     event.preventDefault();
 
-    if (event.deltaY > 0) {
+    const delta = event.deltaY || -event.wheelDelta || event.detail;
+    if (delta > 0) {
       state.figure_size -= 1;
-    } else if (event.deltaY < 0) {
+    } else if (delta < 0) {
       state.figure_size += 1;
     }
     state.figure_size = Math.max(0, Math.min(100, state.figure_size));

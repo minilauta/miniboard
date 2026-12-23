@@ -35,29 +35,91 @@ function isVisible(element, threshold, mode) {
 }
 
 /**
+ * Returns a named file, a Blob with a name in browsers without the File constructor (IE, FF < 28).
+ */
+function createFile(blob, name) {
+  try {
+    return new File([blob], name, { type: blob.type });
+  } catch (error) {
+    blob.name = name;
+    return blob;
+  }
+}
+
+/**
+ * Selects files in a file input.
+ * NOTE: old browsers cannot set the files of an input (IE, FF < 62), there the files are kept in the custom_files property,
+ *       they are included by getFormData() and shown next to the input.
+ */
+function setInputFiles(input, files) {
+  try {
+    const data = new DataTransfer();
+    files.forEach((file) => data.items.add(file));
+    input.files = data.files;
+    if (input.files.length === files.length) {
+      return;
+    }
+  } catch (error) {
+    // not supported
+  }
+
+  if (input.custom_files === undefined) {
+    const label = document.createElement('span');
+    input.parentNode.insertBefore(label, input.nextSibling);
+    input.custom_files_label = label;
+    // NOTE: a file selected by the user replaces the files
+    input.addEventListener('change', () => {
+      input.custom_files = [];
+      label.textContent = '';
+    });
+  }
+  input.value = '';
+  input.custom_files = files;
+  input.custom_files_label.textContent = ' ' + files.map((file) => file.name).join(', ') + ' ';
+}
+
+/**
+ * Returns the form data of a form, including the files of setInputFiles().
+ */
+function getFormData(form) {
+  const form_data = new FormData(form);
+  Array.from(form.querySelectorAll('input[type=file]')).forEach((input) => {
+    (input.custom_files || []).forEach((file) => form_data.append(input.name, file, file.name));
+  });
+  return form_data;
+}
+
+/**
  * Encodes form data as a single application/octet-stream body instead of multipart/form-data,
  * see src/core/binary_form.php for the layout.
+ * NOTE: urlencoded fields without files in browsers that cannot send binary data (IE < 10)
  */
 function encodeBinaryForm(form_data) {
   const fields = new URLSearchParams();
   const files = [];
   form_data.forEach((value, key) => {
-    if (value instanceof File) {
-      files.push(value);
+    if (typeof value !== 'string') {
+      // NOTE: an empty file input has a file without a name
+      if (value.name) {
+        files.push(value);
+      }
     } else {
       // NOTE: normalize newlines to CRLF like browsers do for regular form submissions
       fields.append(key, value.replace(/\r\n|\r|\n/g, '\r\n'));
     }
   });
 
+  if (!window.Blob) {
+    return fields;
+  }
+
   const header = new Blob([JSON.stringify({
     fields: fields.toString(),
     files: files.map((file) => ({ name: file.name, type: file.type, size: file.size })),
   })]);
-  const header_size = new DataView(new ArrayBuffer(4));
-  header_size.setUint32(0, header.size);
+  const header_size = new Uint8Array([header.size >>> 24, header.size >>> 16, header.size >>> 8, header.size]);
 
-  return new Blob([header_size, header, ...files], { type: 'application/octet-stream' });
+  return new Blob([header_size.buffer, header, ...files], { type: 'application/octet-stream' });
 }
 
 function locationHashClear() {
@@ -99,6 +161,9 @@ const utils = {
   toHex,
   removeTrailingSlash,
   isVisible,
+  createFile,
+  setInputFiles,
+  getFormData,
   encodeBinaryForm,
   locationHashClear,
   loadScript,

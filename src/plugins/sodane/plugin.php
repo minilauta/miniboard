@@ -59,7 +59,7 @@ class SodanePlugin implements core\Plugin
 	{
 		$mb_version = MB_VERSION;
 		$app->add_hook('common.scripts', function () use ($mb_version) {
-			echo "<script src='/plugins/sodane/index.js?mb_version={$mb_version}'></script>";
+			echo "<script src='/dist/plugins/sodane/index.js?mb_version={$mb_version}'></script>";
 		});
 
 		// the button of a post, next to its post number

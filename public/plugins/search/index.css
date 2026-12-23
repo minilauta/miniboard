@@ -1,5 +1,6 @@
 /* search plugin */
 form.search-form {
+  display: inline-block;
   display: inline-flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -21,6 +22,7 @@ p.search-notice {
 }
 
 div.search-results {
+  word-wrap: break-word;
   overflow-wrap: anywhere;
 }
 
@@ -28,6 +30,13 @@ div.search-results {
 div.search-result {
   display: flow-root;
   margin-bottom: 12px;
+}
+
+/* the same for browsers without flow-root (IE, FF < 53) */
+div.search-result:after {
+  content: "";
+  display: block;
+  clear: both;
 }
 
 div.search-result-context {

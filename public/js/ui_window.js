@@ -28,6 +28,22 @@ function open_native(url, target, features) {
   return window.open(url, target, features);
 }
 
+// NOTE: IE 8 shows a text instead
+const HAS_SVG = document.implementation.hasFeature('http://www.w3.org/TR/SVG11/feature#Image', '1.1');
+
+/**
+ * Returns the HTML of a title bar button.
+ * @param {string} icon 
+ * @param {string} text 
+ * @returns {string}
+ */
+function create_icon(icon, text) {
+  const url = `url(/icons/${icon}.svg)`;
+  return HAS_SVG ?
+    `<span class="icon" style="width:24px;height:24px;padding:0px;background-image:${url};--icon:${url}"></span>` :
+    `<span>[${text}]</span>`;
+}
+
 /**
  * Opens a custom window with title bar and content.
  * @param {*} id 
@@ -67,10 +83,10 @@ function open(id, title, left, top, right, bottom, draggable, content) {
       y: y,
     };
 
-    fixed_window.element.style.left = left != null ? left + 'px' : undefined;
-    fixed_window.element.style.top = top != null ? top + 'px' : undefined;
-    fixed_window.element.style.right = right != null ? right + 'px' : undefined;
-    fixed_window.element.style.bottom = bottom != null ? bottom + 'px' : undefined;
+    fixed_window.element.style.left = left != null ? left + 'px' : '';
+    fixed_window.element.style.top = top != null ? top + 'px' : '';
+    fixed_window.element.style.right = right != null ? right + 'px' : '';
+    fixed_window.element.style.bottom = bottom != null ? bottom + 'px' : '';
   };
 
   fixed_window.element.id = id;
@@ -97,7 +113,7 @@ function open(id, title, left, top, right, bottom, draggable, content) {
   div_box_title.classList.add('box-title');
   div_box_title.textContent = title;
   const close_anchor = document.createElement('a');
-  close_anchor.innerHTML = '<span class="icon" style="width:24px;height:24px;padding:0px;--icon:url(/icons/x-mark.svg)"></span>';
+  close_anchor.innerHTML = create_icon('x-mark', 'X');
   close_anchor.href = '#';
   close_anchor.style.position = 'relative';
   close_anchor.style.bottom = '2px';
@@ -110,7 +126,7 @@ function open(id, title, left, top, right, bottom, draggable, content) {
   close_anchor.addEventListener('touchend', close_click_handler);
 
   const minimize_anchor = document.createElement('a');
-  minimize_anchor.innerHTML = '<span class="icon" style="width:24px;height:24px;padding:0px;--icon:url(/icons/minimize.svg)"></span>';
+  minimize_anchor.innerHTML = create_icon('minimize', '_');
   minimize_anchor.href = '#';
   minimize_anchor.style.position = 'relative';
   minimize_anchor.style.bottom = '2px';

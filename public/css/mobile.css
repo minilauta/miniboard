@@ -16,7 +16,7 @@
   }
 
   .mobile {
-    display: unset;
+    display: inline;
   }
 
   .post-dash {
@@ -82,13 +82,18 @@
   }
 
   .fixed-window {
-    left: 50vw !important;
-    top: 50vh !important;
+    left: 50% !important;
+    top: 50% !important;
     right: auto !important;
     bottom: auto !important;
+    -moz-transform: translate(-50%, -50%);
+    -ms-transform: translate(-50%, -50%);
     transform: translate(-50%, -50%);
+    min-width: 90%;
     min-width: calc(100vw - 32px);
+    max-width: 95%;
     max-width: calc(100vw - 16px);
+    max-height: 95%;
     max-height: calc(100vh - 16px);
     overflow: auto;
   }
@@ -96,6 +101,8 @@
   #quickreplywindow {
     top: auto !important;
     bottom: 0 !important;
+    -moz-transform: translateX(-50%);
+    -ms-transform: translateX(-50%);
     transform: translateX(-50%);
   }
 
@@ -109,21 +116,30 @@
   }
 
   .ban-preview-popup {
-    top: 50vh !important;
-    left: 50vw !important;
+    top: 50% !important;
+    left: 50% !important;
     right: auto !important;
+    -moz-transform: translate(-50%, -50%);
+    -ms-transform: translate(-50%, -50%);
     transform: translate(-50%, -50%);
+    min-width: 90%;
     min-width: calc(100vw - 32px);
+    max-width: 95%;
     max-width: calc(100vw - 16px);
+    max-height: 95%;
     max-height: calc(100vh - 16px);
     overflow: auto;
   }
 
   div.post-preview {
-    left: 50vw !important;
+    left: 50% !important;
     right: auto !important;
+    -moz-transform: translateX(-50%);
+    -ms-transform: translateX(-50%);
     transform: translateX(-50%);
+    min-width: 90%;
     min-width: calc(100vw - 32px);
+    max-width: 95%;
     max-width: calc(100vw - 16px);
   }
 

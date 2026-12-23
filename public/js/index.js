@@ -1,4 +1,5 @@
 export * from './polyfill';
+import 'whatwg-fetch';
 import utils from './utils';
 import storage from './storage';
 import ui_window from './ui_window';
@@ -63,6 +64,8 @@ const FILE_EXTS_MOD = [
   's3m',
   'med',
 ];
+const HAS_PLACEHOLDER = 'placeholder' in document.createElement('input'); // IE 10+
+
 // app state
 var state = {
   mouse_over_post_ref_link: false,
@@ -121,24 +124,21 @@ function load_chiptune2js() {
 async function tegaki_on_done() {
   console.log('tegaki: saving...');
   const supported_exts = document.getElementById('form-post-info-exts')
-    ?.innerText
+    ?.textContent
     .split(',')
     .map(x => x.trim().toLowerCase())
     ?? [];
   console.log('tegaki: supported exts: ' + supported_exts);
 
-  const input_data = new DataTransfer();
+  const files = [];
   if (window.Tegaki.replayRecorder && supported_exts.includes('tgkr')) {
     const tgk_blob = window.Tegaki.replayRecorder.toBlob();
-    const tgk_file = new File([tgk_blob], 'drawing.tgkr');
-    input_data.items.add(tgk_file);
+    files.push(utils.createFile(tgk_blob, 'drawing.tgkr'));
   }
   const png_blob = await new Promise(r => window.Tegaki.flatten().toBlob(r, 'image/png'));
-  const png_file = new File([png_blob], 'drawing.png');
-  input_data.items.add(png_file);
-  
-  const postform_file = select_postform_element('form-file');
-  postform_file.files = input_data.files;
+  files.push(utils.createFile(png_blob, 'drawing.png'));
+
+  utils.setInputFiles(select_postform_element('form-file'), files);
 }
 
 /**
@@ -176,11 +176,44 @@ function get_finfo(element) {
 }
 
 /**
+ * Returns false if the browser has no player for a file type.
+ * @param {string} file_ext 
+ * @returns {boolean}
+ */
+function is_playable(file_ext) {
+  if (FILE_EXTS_VIDEO.includes(file_ext) || FILE_EXTS_AUDIO.includes(file_ext)) {
+    return document.createElement('video').canPlayType != null;
+  } else if (FILE_EXTS_MOD.includes(file_ext)) {
+    return window.WebAssembly != null && (window.AudioContext || window.webkitAudioContext) != null;
+  } else if (file_ext === 'swf') {
+    return window.RufflePlayer.newest != null;
+  } else if (file_ext === 'tgkr') {
+    return is_tegaki_supported();
+  }
+
+  return true;
+}
+
+/**
+ * Returns true if the drawing app has been loaded and works in the browser.
+ * @returns {boolean}
+ */
+function is_tegaki_supported() {
+  return window.Tegaki != null && window.Uint8ClampedArray != null && window.Blob != null
+    && document.createElement('canvas').getContext != null;
+}
+
+/**
  * Event listener: click on post thumbnail anchor.
  * Expands/shrinks the content.
  * @param {*} event 
  */
 function listener_post_thumb_link_click(event) {
+  // NOTE: otherwise the link opens the file, e.g. with a plugin or an external player
+  if (!is_playable(get_finfo(event.currentTarget.parentElement.parentElement).file_ext)) {
+    return;
+  }
+
   event.preventDefault();
   event.stopPropagation();
 
@@ -194,7 +227,7 @@ function listener_post_thumb_link_click(event) {
   const shrink = function(target, current) {
     const finfo = get_finfo(current.parentElement.parentElement);
 
-    current.firstElementChild.style.display = null;
+    current.firstElementChild.style.display = '';
 
     switch (finfo.file_ext) {
       case 'mp4':
@@ -208,7 +241,7 @@ function listener_post_thumb_link_click(event) {
       case 'oga':
       case 'opus':
       case 'flac':
-        target.style.minWidth = null;
+        target.style.minWidth = '';
         current.parentElement.lastElementChild.remove();
         break;
       case 'mod':
@@ -395,10 +428,9 @@ function listener_post_thumb_link_click(event) {
           event.stopPropagation();
         });
         embed.innerHTML = decodeURIComponent(finfo.file_data);
-        embed.style.maxWidth = '100%';
-        embed.style.maxHeight = '85vh';
-        embed.style.height = 'auto';
-        embed.firstElementChild.style = 'width:854px;height:480px;max-width:100%;';
+        // NOTE: cssText ignores unknown units, IE 8 throws if they are set as a property
+        embed.style.cssText = 'max-width:100%;max-height:85vh;height:auto;';
+        embed.firstElementChild.style.cssText = 'width:854px;height:480px;max-width:100%;';
 
         current.appendChild(embed);
       } break;
@@ -408,8 +440,7 @@ function listener_post_thumb_link_click(event) {
         let embed = document.createElement('embed');
         embed.type = 'application/pdf';
         embed.src = finfo.file_href;
-        embed.style.width = '85vw';
-        embed.style.height = '85vh';
+        embed.style.cssText = 'width:800px;width:85vw;height:600px;height:85vh;';
 
         current.appendChild(embed);
       } break;
@@ -426,9 +457,7 @@ function listener_post_thumb_link_click(event) {
 
         let img = document.createElement('img');
         img.src = finfo.file_href;
-        img.style.maxWidth = '100%';
-        img.style.maxHeight = '85vh';
-        img.style.height = 'auto';
+        img.style.cssText = 'max-width:100%;max-height:85vh;height:auto;';
         img.loading = 'lazy';
 
         current.appendChild(img);
@@ -466,12 +495,12 @@ function listener_post_thumb_link_click(event) {
     anchor.href = '';
     anchor.innerHTML = '[-]';
     anchor.classList.add('file-shrink-href')
-    anchor.onclick = function(event) {
+    anchor.addEventListener('click', function(event) {
       event.preventDefault();
       event.stopPropagation();
 
       shrink(current.lastElementChild, current);
-    }
+    });
     finfo.file_info.prepend(anchor);
 
     current.setAttribute('expanded', 'true');
@@ -616,14 +645,14 @@ function listener_dropdown_menu_button_click(event) {
           });
         }
         let album_link = document.getElementById('album-' + data.board_id + '-' + data.id);
-        if (album_link != null && album_link.innerText.length > 0) {
+        if (album_link != null && album_link.textContent.length > 0) {
           lis.push({
             type: 'li',
             text: t('menu.audio_album'),
             data: {
               cmd: 'audio_album',
               cmd_data: {
-                url: album_link.innerText,
+                url: album_link.textContent,
               },
               board_id: data.board_id,
               id: data.id
@@ -707,11 +736,20 @@ function listener_dropdown_menu_button_click(event) {
 function listener_dropdown_menu_button_blur(event) {
   event.preventDefault();
 
-  let target_related = event.relatedTarget;
-
-  if (target_related == null) {
-    delete_dropdown_menu();
+  if (event.relatedTarget != null) {
+    return;
   }
+
+  // NOTE: old browsers do not set relatedTarget (IE, FF < 48), the menu has to stay open for the click on its items
+  let target_related = event.explicitOriginalTarget || document.activeElement;
+  if (target_related != null && target_related.nodeType === 3) {
+    target_related = target_related.parentNode;
+  }
+  if (target_related != null && target_related.closest != null && target_related.closest('.dd-menu') != null) {
+    return;
+  }
+
+  delete_dropdown_menu();
 }
 
 /**
@@ -924,7 +962,9 @@ function create_mobile_ref_hash_link(ref_link) {
       if (csrf_input) {
         hide_body.append('csrf_token', csrf_input.value);
       }
-      xhr.send(hide_body);
+      // NOTE: not set by browsers without URLSearchParams
+      xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8');
+      xhr.send(hide_body.toString());
       break;
     case 'pin':
       let pin_xhr = new XMLHttpRequest();
@@ -941,7 +981,8 @@ function create_mobile_ref_hash_link(ref_link) {
       if (pin_csrf_input) {
         pin_body.append('csrf_token', pin_csrf_input.value);
       }
-      pin_xhr.send(pin_body);
+      pin_xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8');
+      pin_xhr.send(pin_body.toString());
       break;
     case 'file_download':
       window.location.assign('/' + data.board_id + '/' + data.id + '/download');
@@ -1178,6 +1219,15 @@ function create_post_highlight(id) {
  * @param {*} variables 
  */
 function create_settings_window(variables) {
+  // NOTE: IE < 10 throws if the type is not supported, the input is a text input then
+  const set_input_type = (input, type) => {
+    try {
+      input.type = type;
+    } catch (error) {
+      // not supported
+    }
+  };
+
   const create_settings_variable = (target, variable) => {
     const var_tr = document.createElement('tr');
 
@@ -1203,7 +1253,7 @@ function create_settings_window(variables) {
         break;
       case 'float':
         var_input = document.createElement('input');
-        var_input.type = 'number';
+        set_input_type(var_input, 'number');
         var_input.min = variable.min;
         var_input.max = variable.max;
         var_input.step = variable.step;
@@ -1216,7 +1266,7 @@ function create_settings_window(variables) {
         break;
       case 'float_slider':
         var_input = document.createElement('input');
-        var_input.type = 'range';
+        set_input_type(var_input, 'range');
         var_input.min = variable.min;
         var_input.max = variable.max;
         var_input.step = variable.step;
@@ -1239,7 +1289,7 @@ function create_settings_window(variables) {
         var_input = document.getElementById(variable.id)?.cloneNode(true);
         if (var_input != null) {
           var_input.id += '_settings_var';
-          var_input.style = '';
+          var_input.style.cssText = '';
           if (variable.callback != null) {
             variable.callback(var_input);
           }
@@ -1307,15 +1357,18 @@ function create_quickreply_window(target) {
   // construct replyform
   form_post.querySelectorAll('input,button[id=\'form-draw\']')
     .forEach((x, i) => {
-    const form_reply_input = x.tagName === 'INPUT' ? x.cloneNode() : x.cloneNode(true);
+    const form_reply_input = x.cloneNode(x.tagName !== 'INPUT');
     let form_reply_input_container = form_reply_input;
     if (form_reply_input.type === 'checkbox') {
       const form_reply_label = document.createElement('label');
-      form_reply_label.innerText = form_reply_input.name;
+      form_reply_label.textContent = form_reply_input.name;
       form_reply_label.prepend(form_reply_input);
       form_reply_input_container = form_reply_label;
     } else {
       form_reply_input.placeholder = x.name;
+      if (!HAS_PLACEHOLDER && ['text', 'password'].includes(x.type)) {
+        form_reply.appendChild(document.createTextNode(x.name));
+      }
     }
     form_reply.appendChild(form_reply_input_container);
     if (['email', 'capcode', 'submit', 'draw', 'anonfile', 'password'].includes(x.name)) {
@@ -1324,7 +1377,7 @@ function create_quickreply_window(target) {
   });
   const form_post_captcha = form_post.querySelector('#form-post-captcha');
   if (form_post_captcha != null) {
-    form_reply.appendChild(form_post_captcha.cloneNode());
+    form_reply.appendChild(form_post_captcha.cloneNode(false));
   }
   
   const form_post_format_btns = form_post.querySelectorAll('.format-btn');
@@ -1336,11 +1389,11 @@ function create_quickreply_window(target) {
   form_reply.appendChild(document.createElement('br'));
 
   const form_post_message = form_post.querySelector('#form-post-message')
-  const form_reply_message = form_post_message.cloneNode();
+  const form_reply_message = form_post_message.cloneNode(false);
   form_reply_message.placeholder = form_reply_message.name;
-  form_reply_message.addEventListener('input', (event) => {
+  ['input', 'change'].forEach((type) => form_reply_message.addEventListener(type, (event) => {
     form_post_message.value = event.target.value;
-  });
+  }));
   form_reply.appendChild(form_reply_message);
 
   form_reply.appendChild(document.createElement('br'));
@@ -1365,7 +1418,7 @@ function create_quickreply_window(target) {
     div_content
   );
   const div_fixed_window_content = div_fixed_window.element.querySelector('.box-content');
-  div_fixed_window_content.style = 'padding: 0;';
+  div_fixed_window_content.style.cssText = 'padding: 0;';
   document.body.appendChild(div_fixed_window.element);
 
   // on mobile, snap to top when user is near the bottom of the page
@@ -1453,8 +1506,12 @@ function apply_settings() {
       style_element = document.createElement('style');
       style_element.id = 'css_override';
     }
-    style_element.innerHTML = css_override;
     document.head.appendChild(style_element);
+    if (style_element.styleSheet) { // IE < 11
+      style_element.styleSheet.cssText = css_override;
+    } else {
+      style_element.textContent = css_override;
+    }
   }
 
   if (js_override != null && js_override.length > 0) {
@@ -1463,7 +1520,7 @@ function apply_settings() {
       script_element = document.createElement('script');
       script_element.id = 'js_override';
     }
-    script_element.innerHTML = js_override;
+    script_element.text = js_override;
     document.head.appendChild(script_element);
   }
 
@@ -1508,6 +1565,24 @@ function open_quickreply_on_post(id) {
 }
 
 /**
+ * Inserts text to a textarea and moves the cursor after it, a suffix is inserted after the selected text.
+ * @param {HTMLTextAreaElement} textarea 
+ * @param {string} text 
+ * @param {string} suffix 
+ */
+function insert_at_selection(textarea, text, suffix) {
+  const value = textarea.value;
+  // NOTE: IE 8 has no selection offsets, the text is added to the end
+  const end = textarea.selectionEnd != null ? textarea.selectionEnd : value.length;
+  const start = suffix.length > 0 && textarea.selectionStart != null ? textarea.selectionStart : end;
+
+  textarea.value = value.slice(0, start) + text + value.slice(start, end) + suffix + value.slice(end);
+  if (textarea.setSelectionRange) {
+    textarea.setSelectionRange(start + text.length, start + text.length);
+  }
+}
+
+/**
  * Insert a post id ref + selected text to the message.
  * @param {*} id 
  * @returns 
@@ -1518,14 +1593,10 @@ function insert_ref_to_message(id) {
     return;
   }
 
-  let text_idx = postform_message.selectionEnd;
-  let text_val = postform_message.value;
-  let text_ref = '>>' + id + '\n';
-  postform_message.value = text_val.slice(0, text_idx) + text_ref + text_val.slice(text_idx);
-  postform_message.setSelectionRange(text_idx + text_ref.length, text_idx + text_ref.length);
+  insert_at_selection(postform_message, '>>' + id + '\n', '');
   const post_div = document.querySelector(`.post[id$='-${id}']`);
-  let text_sel = window.getSelection();
-  if (text_sel.rangeCount > 0 && post_div != null) {
+  let text_sel = window.getSelection ? window.getSelection() : null;
+  if (text_sel != null && text_sel.rangeCount > 0 && post_div != null) {
     text_sel = text_sel.getRangeAt(0);
     let text = text_sel.toString().trim();
     if (text.length > 0 && post_div.contains(text_sel.commonAncestorContainer.parentElement)) {
@@ -1550,13 +1621,7 @@ function insert_format_to_message(format) {
     return;
   }
 
-  let text_idx_s = postform_message.selectionStart;
-  let text_idx_e = postform_message.selectionEnd;
-  let text_val = postform_message.value;
-  postform_message.value = text_val.slice(0, text_idx_s) + '[' + format + ']'
-                         + text_val.slice(text_idx_s, text_idx_e) + '[/' + format + ']'
-                         + text_val.slice(text_idx_e);
-  postform_message.setSelectionRange(text_idx_s + (2 + format.length), text_idx_s + (2 + format.length));
+  insert_at_selection(postform_message, '[' + format + ']', '[/' + format + ']');
   postform_message.focus({ preventScroll: true });
 }
 
@@ -1567,10 +1632,7 @@ function insert_text_to_message(text) {
     return;
   }
 
-  let text_idx = postform_message.selectionEnd;
-  let text_val = postform_message.value;
-  postform_message.value = text_val.slice(0, text_idx) + text + text_val.slice(text_idx);
-  postform_message.setSelectionRange(text_idx + text.length, text_idx + text.length);
+  insert_at_selection(postform_message, text, '');
   postform_message.focus({ preventScroll: true });
 }
 
@@ -1773,7 +1835,7 @@ function init_post_backreference_links(newPosts) {
       backreference.addEventListener('mouseleave', listener_post_reference_link_mouseleave);
       backreference.addEventListener('click', listener_post_reference_link_click);
 
-      target_post_info.appendChild(new Text(' '));
+      target_post_info.appendChild(document.createTextNode(' '));
       target_post_info.appendChild(backreference);
       create_mobile_ref_hash_link(backreference);
       num_added++;
@@ -1873,7 +1935,7 @@ function init_location_hash_features() {
       
       // reset hash to allow ref again
       utils.locationHashClear();
-    } else if (hash.length > 1) {
+    } else if (hash.length > 1 && hash !== '#_') { // NOTE: '#_' is an empty hash, see polyfill.js
       create_post_highlight(hash.substring(1));
     }
   }
@@ -1941,9 +2003,10 @@ function init_postform_features(target_id_prefix) {
       }
     }
 
-    postform_pass.addEventListener('input', function(event) {
+    // NOTE: IE 9 has no input event for deleted text
+    ['input', 'change'].forEach((type) => postform_pass.addEventListener(type, function(event) {
       save_password(event.target.value);
-    });
+    }));
   }
 
   // remember the name of the poster (with the tripcode password)
@@ -1951,9 +2014,9 @@ function init_postform_features(target_id_prefix) {
   if (postform_name != null) {
     postform_name.value = storage.get_lsvar('form_name', postform_name.value);
 
-    postform_name.addEventListener('input', function(event) {
+    ['input', 'change'].forEach((type) => postform_name.addEventListener(type, function(event) {
       storage.set_lsvar('form_name', event.target.value);
-    });
+    }));
   }
 
   // setup submit handler
@@ -1962,6 +2025,12 @@ function init_postform_features(target_id_prefix) {
     
     post_form.addEventListener('submit', (event) => {
       event.preventDefault();
+
+      const file_input = post_form.querySelector('input[type=file]');
+      if (file_input != null && file_input.files == null && file_input.value.length > 0) {
+        create_error_window(t('window.error_upload'));
+        return;
+      }
 
       if (postform_pass != null && postform_pass.value.length === 0) {
         let password = storage.get_cookie('password');
@@ -1983,7 +2052,8 @@ function init_postform_features(target_id_prefix) {
       submit_btn.disabled = true;
       fetch(post_form.action, {
         method: 'POST',
-        body: utils.encodeBinaryForm(new FormData(post_form))
+        credentials: 'same-origin', // NOTE: the default was 'omit' in FF < 61
+        body: utils.encodeBinaryForm(utils.getFormData(post_form))
       }).then((data) => {
         data.text().then((response) => {
           try {
@@ -1991,7 +2061,7 @@ function init_postform_features(target_id_prefix) {
 
             // 200 OK, follow redirect
             if (data.status === 200 && data_json['redirect_url'] != null) {
-              window.location.href = window.location.origin + data_json['redirect_url'];
+              window.location.href = data_json['redirect_url'];
               setTimeout(() => {
                 window.location.reload(true);
               }, 250);
@@ -2052,11 +2122,11 @@ function init_postform_features(target_id_prefix) {
   if (post_form != null) {
     let postform_message = post_form.querySelector(`#${target_id_prefix}form-post-message`);
     postform_message.addEventListener('paste', (event) => {
-      if (event.clipboardData.files.length > 0) {
+      if (event.clipboardData?.files?.length > 0) {
         event.preventDefault();
         let fileInput = post_form.querySelector(`#${target_id_prefix}form-file`);
         if (fileInput !== null) {
-          fileInput.files = event.clipboardData.files;
+          utils.setInputFiles(fileInput, Array.from(event.clipboardData.files));
         }
       }
     });
@@ -2072,7 +2142,7 @@ function init_postform_features(target_id_prefix) {
         board_info_container.innerHTML = '';
         return;
       }
-      fetch(`/${board_id}/info`)
+      fetch(`/${board_id}/info`, { credentials: 'same-origin' })
         .then((response) => response.text())
         .then((html) => {
           board_info_container.innerHTML = html;
@@ -2081,9 +2151,11 @@ function init_postform_features(target_id_prefix) {
   }
 
   // init file drawing (Tegaki)
-  if (window.Tegaki != null && post_form != null) {
+  if (post_form != null) {
     const postform_draw = post_form.querySelector(`#${target_id_prefix}form-draw`);
-    if (postform_draw != null) {
+    if (postform_draw != null && !is_tegaki_supported()) {
+      postform_draw.style.display = 'none';
+    } else if (postform_draw != null) {
       postform_draw.addEventListener('click', (event) => {
         console.log('tegaki: created');
   
@@ -2116,6 +2188,7 @@ function init_deleteform_features() {
       submit_btn.disabled = true;
       fetch(delete_form.action, {
         method: 'POST',
+        credentials: 'same-origin',
         body: new URLSearchParams(new FormData(delete_form))
       }).then((data) => {
         data.text().then((response) => {
@@ -2124,7 +2197,7 @@ function init_deleteform_features() {
 
             // 200 OK, follow redirect
             if (data.status === 200 && data_json['redirect_url'] != null) {
-              window.location.href = window.location.origin + data_json['redirect_url'];
+              window.location.href = data_json['redirect_url'];
               setTimeout(() => {
                 window.location.reload(true);
               }, 250);
@@ -2178,7 +2251,8 @@ function init_thread_features() {
     state.thread_auto_update.post_id_after = get_last_post_id();
     state.thread_auto_update.interval = setInterval(() => {
       fetch(utils.removeTrailingSlash(window.location.pathname) + '/replies/?post_id_after=' + state.thread_auto_update.post_id_after, {
-        method: 'GET'
+        method: 'GET',
+        credentials: 'same-origin'
       }).then((response) => response.text())
         .then((data) => {
           if (data == null || data.length === 0) {
@@ -2334,6 +2408,7 @@ function init_board_filter_features() {
 
     fetch(form.action, {
       method: 'POST',
+      credentials: 'same-origin',
       body: new URLSearchParams(new FormData(form))
     }).then((data) => {
       if (data.status === 200) {
@@ -2377,13 +2452,13 @@ function search_catalog(threads, search_str) {
   search_str = search_str.trim()
 
   if (search_str.length === 0) {
-    threads.forEach((x) => x.element.style.display = null);
+    threads.forEach((x) => x.element.style.display = '');
     return;
   }
 
   threads.forEach((x) => {
     if (x.subject.includes(search_str) || x.message.includes(search_str)) {
-      x.element.style.display = null;
+      x.element.style.display = '';
     } else {
       x.element.style.display = 'none';
     }
@@ -2399,8 +2474,8 @@ function init_search_catalog_features() {
   const threads = Array.from(document.querySelectorAll('.thread'))
     .map((x) => ({
       element: x,
-      subject: x?.querySelector('.post-catalog-subject')?.innerText.toLowerCase() || '',
-      message: x?.querySelector('.post-catalog-message')?.innerText.toLowerCase() || '',
+      subject: x?.querySelector('.post-catalog-subject')?.textContent.toLowerCase() || '',
+      message: x?.querySelector('.post-catalog-message')?.textContent.toLowerCase() || '',
     }));
 
   search_element.addEventListener('input', function(event) {

@@ -7661,3 +7661,5 @@ UZIP.F.U = function(){
 
 
 
+// NOTE: miniboard: built with webpack, so the variables of this file are not global
+window.Tegaki = Tegaki;

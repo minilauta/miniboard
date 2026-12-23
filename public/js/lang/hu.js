@@ -45,6 +45,7 @@ const hu = {
   // Windows
   'window.quick_reply': 'Gyors válasz',
   'window.error': 'Hiba',
+  'window.error_upload': 'Ez a böngésző nem tud fájlokat feltölteni. Küldd el fájl nélkül, vagy használj újabb böngészőt.',
   'window.gallery': 'Galéria (lctrl + görgetés az átméretezéshez)',
 
   // Post UI

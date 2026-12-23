@@ -102,9 +102,20 @@ hr {
   padding: 0px 4px 0px 4px;
   margin: 0;
   vertical-align: middle;
-  background-color: currentColor;
-  -webkit-mask: var(--icon) center / contain no-repeat;
-  mask: var(--icon) center / contain no-repeat;
+  /* fallback for browsers without masks and variables: the icon is black, the color makes it visible on dark styles */
+  background-color: #cccccc;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+@supports ((mask-size: contain) or (-webkit-mask-size: contain)) and (--icon: none) {
+  .icon {
+    background-color: currentColor;
+    background-image: none !important;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+  }
 }
 
 .fixed-window {
@@ -127,10 +138,13 @@ hr {
 #quickreplywindow input[type="password"],
 #quickreplywindow .form-post-message {
   width: 100%;
+  -moz-box-sizing: border-box;
   box-sizing: border-box;
 }
 
 .dropdown-toggle-open {
+  -moz-transform: rotate(90deg);
+  -ms-transform: rotate(90deg);
   transform: rotate(90deg);
 }
 
@@ -458,7 +472,7 @@ div.dd-menu li {
 /* post preview */
 div.post-preview {
   position: fixed;
-  text-align: initial;
+  text-align: left;
 }
 
 div.post-preview > div.post {
@@ -562,6 +576,7 @@ textarea:focus {
   margin: 0px;
   line-height: 1;
   font-size: 12px;
+  -moz-box-sizing: border-box;
   box-sizing: border-box;
 }
 
@@ -604,6 +619,7 @@ form.form-manage + table.pagetable {
 .form-manage td.form-fields input[type="password"],
 .form-manage td.form-fields input[type="number"] {
   width: 20em;
+  -moz-box-sizing: border-box;
   box-sizing: border-box;
 }
 
@@ -652,6 +668,7 @@ table.form-manage-table td.cell-empty {
 
 table.form-manage-table div.post.reply {
   width: 100%;
+  -moz-box-sizing: border-box;
   box-sizing: border-box;
   margin-bottom: 0;
 }
@@ -717,14 +734,23 @@ table.form-manage-table tbody tr:has(input[name="select[]"]:checked) {
 
 /* gallery component */
 .gallery-container {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
   overflow-y: auto;
+  max-height: 600px;
   max-height: 100vh;
 }
 
+/* NOTE: FF 22-27 have flex but cannot wrap */
+@supports (flex-wrap: wrap) {
+  .gallery-container {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
 .gallery-item {
+  display: inline-block;
+  vertical-align: top;
   flex: 1 0 auto;
   margin: 1px;
   padding: 0;

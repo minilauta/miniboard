@@ -80,7 +80,7 @@ class SearchPlugin implements core\Plugin
 			echo '[<a id="boardmenu-desktop-search" href="/search/">' . __('nav.search') . '</a>]';
 		});
 		$app->add_hook('board.menubar.mobile', function () {
-			echo '<a id="boardmenu-mobile-search" href="/search/"><span class="icon" style="--icon:url(/icons/magnifying-glass.svg)"></span></a>';
+			echo '<a id="boardmenu-mobile-search" href="/search/"><span class="icon" style="background-image:url(/icons/magnifying-glass.svg);--icon:url(/icons/magnifying-glass.svg)"></span></a>';
 		});
 	}
 

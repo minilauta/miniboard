@@ -23,7 +23,7 @@ class Winter2026Plugin implements core\Plugin
             echo "<link rel='stylesheet' type='text/css' href='/plugins/winter2026/index.css?mb_version=$mb_version'>";
         });
         $app->add_hook('common.scripts', function () use ($mb_version) {
-            echo "<script src='/plugins/winter2026/index.js?mb_version=$mb_version'></script>";
+            echo "<script src='/dist/plugins/winter2026/index.js?mb_version=$mb_version'></script>";
         });
     }
 
