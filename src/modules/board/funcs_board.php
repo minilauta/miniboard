@@ -117,6 +117,13 @@ function funcs_board_default_message(array $board_cfg, ?string $message): string
 }
 
 /**
+ * Returns the country code to store in a post: any country if the board has flags enabled, otherwise only T1/VPN.
+ */
+function funcs_board_post_country(array $board_cfg, ?string $country): ?string {
+  return $board_cfg['flags'] == true || $country === 't1' || $country === 'vpn' ? $country : null;
+}
+
+/**
  * Creates a new post object.
  */
 function funcs_board_create_post(string $ip, ?string $country, array $board_cfg, ?int $parent_id, ?string $salt, ?array $file_info, array $file, array $input): array {

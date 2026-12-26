@@ -652,10 +652,6 @@ class BoardModule implements core\Module
 	
 		// get user info
 		$user_ip = funcs_common_get_client_remote_address(cfg('cloudflare'), $_SERVER);
-		$user_country = null;
-		if ($board_cfg['flags'] == true) {
-			$user_country = funcs_common_get_client_remote_country(cfg('cloudflare'), $_SERVER);
-		}
 		$user_is_logged_in = funcs_common_is_logged_in();
 	
 		// clean some request fields (UNICODE icons)
@@ -688,6 +684,9 @@ class BoardModule implements core\Module
 			// validate request fields
 			funcs_common_validate_fields($fields, $board_cfg['fields_post']);
 		}
+
+		// get user country, depends on the flags of the board of the post
+		$user_country = funcs_board_post_country($board_cfg, funcs_common_get_client_remote_country(cfg('cloudflare'), $_SERVER));
 
 		// staff posting with a visible capcode skip the delay checks and post filters
 		$user_is_capcode = funcs_board_is_capcode_post($board_cfg, $fields);

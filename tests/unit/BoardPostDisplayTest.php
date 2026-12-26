@@ -178,6 +178,36 @@ class BoardPostDisplayTest extends TestCase
 		$this->assertSame('', $post['message_rendered']);
 	}
 
+	public function test_vpn_and_tor_flags_are_shown_on_a_board_without_flags(): void
+	{
+		$board = $this->boards(['b' => ['flags' => false]])['b'];
+
+		foreach (['vpn', 't1'] as $code) {
+			$country = funcs_board_post_country($board, $code);
+			$post = funcs_board_create_post('203.0.113.1', $country, $board, 1, null, null, $this->no_file(), $this->input());
+
+			$this->assertSame($code, $post['country']);
+			$this->assertStringContainsString("flag-{$code}", $post['nameblock']);
+		}
+	}
+
+	public function test_country_is_not_stored_on_a_board_without_flags(): void
+	{
+		$board = $this->boards(['b' => ['flags' => false]])['b'];
+
+		$this->assertNull(funcs_board_post_country($board, 'fi'));
+		$this->assertNull(funcs_board_post_country($board, null));
+	}
+
+	public function test_every_country_is_stored_on_a_board_with_flags(): void
+	{
+		$board = $this->boards(['b' => ['flags' => true]])['b'];
+
+		foreach (['fi', 'vpn', 't1', null] as $code) {
+			$this->assertSame($code, funcs_board_post_country($board, $code));
+		}
+	}
+
 	public function test_default_subject_must_fit_the_subject_column(): void
 	{
 		$this->assertNull(ConfigSchema::validate_write('b', 'default_subject', str_repeat('無', 75)));
