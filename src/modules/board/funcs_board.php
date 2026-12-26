@@ -117,6 +117,13 @@ function funcs_board_default_message(array $board_cfg, ?string $message): string
 }
 
 /**
+ * Resets the age of the current session, it has to wait 'session_age_min' seconds again before it can post.
+ */
+function funcs_board_reset_session_age(): void {
+  $_SESSION['created'] = time();
+}
+
+/**
  * Returns the country code to store in a post: any country if the board has flags enabled, otherwise only T1/VPN.
  */
 function funcs_board_post_country(array $board_cfg, ?string $country): ?string {

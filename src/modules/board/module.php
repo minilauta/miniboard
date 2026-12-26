@@ -732,6 +732,8 @@ class BoardModule implements core\Module
 		// check if ip address has been banned
 		$ban = select_ban($user_ip);
 		if ($ban && !$user_is_logged_in) {
+			funcs_board_reset_session_age();
+
 			$ban_expires = date(cfg('dateformat'), $ban['expire']);
 			throw new \AppException('index', 'route', "this ip address has been banned for reason: {$ban['reason']}. the ban will expire on {$ban_expires}", SC_FORBIDDEN);
 		}
@@ -768,6 +770,11 @@ class BoardModule implements core\Module
 				$filter_duration = (int) $filter['duration'];
 				insert_ban($user_ip, $user_ip, $filter_duration, funcs_common_clean_field($filter_reason), "Filter #{$filter['id']}");
 				insert_log(time(), 'post-filter', "post-filter: blocked post on /{$board_cfg['id']}/"); // no filter details, logs are public
+
+				// NOTE: the session age limits every POST request, a reset would lock staff out of the manage page
+				if (!$user_is_logged_in) {
+					funcs_board_reset_session_age();
+				}
 
 				$ban_expires = date(cfg('dateformat'), time() + $filter_duration);
 				throw new \AppException('index', 'route', "this ip address has been banned for reason: {$filter_reason}. the ban will expire on {$ban_expires}", SC_FORBIDDEN);
